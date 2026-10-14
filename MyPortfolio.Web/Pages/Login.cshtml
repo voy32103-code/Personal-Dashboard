@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model MyPortfolio.Web.Pages.LoginModel
 @{
     Layout = null; ViewData["Title"] = "Đăng Nhập Admin";
@@ -13,12 +13,55 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body.login-body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0b0b0b;
+            position: relative;
+            overflow-x: hidden;
+            padding: 24px 16px;
+        }
+        .login-body .aurora-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .login-body .blob-1 {
+            top: -10%;
+            left: -10%;
+            width: 45vw;
+            height: 45vw;
+            background: #1db954;
+        }
+        .login-body .blob-2 {
+            bottom: -10%;
+            right: -10%;
+            width: 45vw;
+            height: 45vw;
+            background: #7d2ae8;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            margin: auto;
+        }
+    </style>
 </head>
-<body class="login-body aurora-bg-container" style="position: relative; z-index: 1;">
+<body class="login-body aurora-bg-container">
     <div class="aurora-blob blob-1"></div>
     <div class="aurora-blob blob-2"></div>
 
-    <div class="glass-panel p-5" style="width: 100%; max-width: 450px; text-align: center;">
+    <div class="glass-panel login-card p-4 p-md-5">
         <div class="login-logo mb-4 text-success display-3">
             <i class="fab fa-spotify"></i>
         </div>

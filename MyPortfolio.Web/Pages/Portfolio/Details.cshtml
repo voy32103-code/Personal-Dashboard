@@ -1,5 +1,6 @@
 @page "{id:int}"
 @model MyPortfolio.Web.Pages.Portfolio.DetailsModel
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{
     ViewData["Title"] = Model.PortfolioItem.Title;
 }
@@ -42,11 +43,19 @@
                     <i class="fas fa-bolt me-1"></i> Tìm Lyrics tự động
                 </button>
 
-                <a asp-page="/Portfolio/Edit"
-                   asp-route-id="@Model.PortfolioItem.Id"
-                   class="neumorph-btn px-4 rounded-pill text-decoration-none">
-                    <i class="fas fa-pen me-2"></i> Chỉnh sửa
-                </a>
+                @if ((await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded)
+                {
+                    <a asp-page="/Portfolio/Edit"
+                       asp-route-id="@Model.PortfolioItem.Id"
+                       class="neumorph-btn px-4 rounded-pill text-decoration-none">
+                        <i class="fas fa-pen me-2"></i> Chỉnh sửa
+                    </a>
+                    <a asp-page="/Portfolio/Delete"
+                       asp-route-id="@Model.PortfolioItem.Id"
+                       class="neumorph-btn px-4 rounded-pill text-danger text-decoration-none">
+                        <i class="fas fa-trash me-2"></i> Xóa
+                    </a>
+                }
             </div>
         </div>
     </div>
