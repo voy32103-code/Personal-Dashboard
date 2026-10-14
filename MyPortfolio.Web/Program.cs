@@ -227,7 +227,9 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRouting();
-app.UseResponseCaching();
+// Gỡ bỏ UseResponseCaching: Không có tác dụng vì Razor Pages luôn kèm Set-Cookie (XSRF-TOKEN) khiến middleware từ chối cache.
+// Kiểm tra Production (my-portfolio-web-ex66.onrender.com): Reverse proxy (Cloudflare) đã nén tự động với Content-Encoding: br (Brotli).
+// Không bật ResponseCompression trong Kestrel để tránh lãng phí CPU nén 2 lần và bảo vệ chống tấn công BREACH (lộ token qua HTTPS).
 
 // Cấu hình Swagger UI ở môi trường Development
 if (app.Environment.IsDevelopment())
