@@ -13,6 +13,7 @@ using MyPortfolio.Core.Entities;
 using MyPortfolio.Infrastructure.Data;
 using MyPortfolio.Web.Pages;
 using MyPortfolio.Web.Pages.Portfolio;
+using Microsoft.AspNetCore.Authorization;
 using Xunit;
 
 namespace MyPortfolio.Tests
@@ -131,6 +132,112 @@ namespace MyPortfolio.Tests
             Assert.Contains(@"\u003C/script\u003E", safeRender);
             // Assert: Backslashes are safely escaped
             Assert.Contains(@"\\path\\to\\", safeRender);
+        }
+        [Fact]
+        public async Task IndexModel_ToggleHeart_WhenAuthenticatedNonOwner_ReturnsForbidden()
+        {
+            // Arrange
+            var options = CreateInMemoryOptions();
+            using var context = new ApplicationDbContext(options);
+            var item = new PortfolioItem { Id = 1, Title = "Song Index", IsFavorite = false };
+            context.PortfolioItems.Add(item);
+            await context.SaveChangesAsync();
+
+            var cacheMock = new Mock<IDistributedCache>();
+            var loggerMock = new Mock<ILogger<IndexModel>>();
+            var authServiceMock = new Mock<IAuthorizationService>();
+            
+            // Mock authorization failure for "OwnerOnly"
+            authServiceMock
+                .Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object?>(), "OwnerOnly"))
+                .ReturnsAsync(AuthorizationResult.Failed());
+
+            var pageModel = new IndexModel(context, cacheMock.Object, loggerMock.Object, authServiceMock.Object);
+
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "user-456"),
+                new Claim(ClaimTypes.Email, "regular_user@example.com")
+            }, "TestAuth");
+            var principal = new ClaimsPrincipal(identity);
+
+            var httpContext = new DefaultHttpContext();
+            httpContext.User = principal;
+            pageModel.PageContext = new PageContext { HttpContext = httpContext };
+
+            // Act 1: Standard non-AJAX request
+            var result = await pageModel.OnPostToggleHeartAsync(1);
+
+            // Assert: Must return ForbidResult (HTTP 403)
+            Assert.IsType<ForbidResult>(result);
+
+            // Verify database state has not changed
+            var itemInDb = await context.PortfolioItems.FindAsync(1);
+            Assert.False(itemInDb!.IsFavorite);
+
+            // Act 2: AJAX request
+            httpContext.Request.Headers["X-Requested-With"] = "XMLHttpRequest";
+            var ajaxResult = await pageModel.OnPostToggleHeartAsync(1);
+
+            // Assert: Must return JsonResult with 403 Forbidden
+            var jsonResult = Assert.IsType<JsonResult>(ajaxResult);
+            Assert.Equal(StatusCodes.Status403Forbidden, jsonResult.StatusCode);
+
+            // Verify database state remains unchanged
+            Assert.False(itemInDb.IsFavorite);
+        }
+
+        [Fact]
+        public async Task DetailsModel_ToggleHeart_WhenAuthenticatedNonOwner_ReturnsForbidden()
+        {
+            // Arrange
+            var options = CreateInMemoryOptions();
+            using var context = new ApplicationDbContext(options);
+            var item = new PortfolioItem { Id = 1, Title = "Song Details", IsFavorite = false };
+            context.PortfolioItems.Add(item);
+            await context.SaveChangesAsync();
+
+            var cacheMock = new Mock<IDistributedCache>();
+            var loggerMock = new Mock<ILogger<DetailsModel>>();
+            var authServiceMock = new Mock<IAuthorizationService>();
+
+            authServiceMock
+                .Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object?>(), "OwnerOnly"))
+                .ReturnsAsync(AuthorizationResult.Failed());
+
+            var pageModel = new DetailsModel(context, cacheMock.Object, loggerMock.Object, authServiceMock.Object);
+
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "user-789"),
+                new Claim(ClaimTypes.Email, "hacker@example.com")
+            }, "TestAuth");
+            var principal = new ClaimsPrincipal(identity);
+
+            var httpContext = new DefaultHttpContext();
+            httpContext.User = principal;
+            pageModel.PageContext = new PageContext { HttpContext = httpContext };
+
+            // Act 1: Standard request
+            var result = await pageModel.OnPostToggleHeartAsync(1);
+
+            // Assert: Must return ForbidResult (HTTP 403)
+            Assert.IsType<ForbidResult>(result);
+
+            // Verify database state has not changed
+            var itemInDb = await context.PortfolioItems.FindAsync(1);
+            Assert.False(itemInDb!.IsFavorite);
+
+            // Act 2: AJAX request
+            httpContext.Request.Headers["X-Requested-With"] = "XMLHttpRequest";
+            var ajaxResult = await pageModel.OnPostToggleHeartAsync(1);
+
+            // Assert: Must return JsonResult with 403 Forbidden
+            var jsonResult = Assert.IsType<JsonResult>(ajaxResult);
+            Assert.Equal(StatusCodes.Status403Forbidden, jsonResult.StatusCode);
+
+            // Verify database state remains unchanged
+            Assert.False(itemInDb.IsFavorite);
         }
     }
 }

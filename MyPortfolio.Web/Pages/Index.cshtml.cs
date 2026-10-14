@@ -5,21 +5,29 @@ using MyPortfolio.Core.Entities;
 using MyPortfolio.Infrastructure.Data;
 using Microsoft.Extensions.Caching.Distributed;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages
 {
+    [ValidateAntiForgeryToken]
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext _context;
         private readonly IDistributedCache _cache;
         private readonly ILogger<IndexModel> _logger;
+        private readonly IAuthorizationService? _authorizationService;
 
-        public IndexModel(ApplicationDbContext context, IDistributedCache cache, ILogger<IndexModel> logger)
+        public IndexModel(
+            ApplicationDbContext context,
+            IDistributedCache cache,
+            ILogger<IndexModel> logger,
+            IAuthorizationService? authorizationService = null)
         {
             _context = context;
             _cache = cache;
             _logger = logger;
+            _authorizationService = authorizationService;
         }
 
         public IList<PortfolioItem> Projects { get; set; } = new List<PortfolioItem>();
@@ -125,9 +133,21 @@ namespace MyPortfolio.Web.Pages
             if (User.Identity?.IsAuthenticated != true)
             {
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                    return new JsonResult(new { success = false, message = "Bạn cần đăng nhập để thực hiện chức năng này." });
+                    return new JsonResult(new { success = false, message = "Bạn cần đăng nhập để thực hiện chức năng này.", error = "Bạn cần đăng nhập để thực hiện chức năng này." }) { StatusCode = StatusCodes.Status401Unauthorized };
 
                 return Challenge();
+            }
+
+            if (_authorizationService != null)
+            {
+                var authResult = await _authorizationService.AuthorizeAsync(User, null, "OwnerOnly");
+                if (!authResult.Succeeded)
+                {
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return new JsonResult(new { success = false, message = "Chỉ chủ sở hữu (Owner) mới có quyền chỉnh sửa danh sách yêu thích.", error = "Chỉ chủ sở hữu (Owner) mới có quyền chỉnh sửa danh sách yêu thích." }) { StatusCode = StatusCodes.Status403Forbidden };
+
+                    return Forbid();
+                }
             }
 
             var item = await _context.PortfolioItems.FindAsync(id);

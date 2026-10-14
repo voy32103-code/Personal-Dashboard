@@ -10,21 +10,25 @@ using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages.Portfolio
 {
+    [ValidateAntiForgeryToken]
     public class DetailsModel : PageModel
     {
         private readonly ApplicationDbContext _context;
         private readonly IDistributedCache _cache;
         private readonly ILogger<DetailsModel> _logger;
+        private readonly IAuthorizationService? _authorizationService;
 
-        // Bổ sung Cache và Logger vào Constructor
+        // Bổ sung Cache, Logger và AuthorizationService vào Constructor
         public DetailsModel(
             ApplicationDbContext context,
             IDistributedCache cache,
-            ILogger<DetailsModel> logger)
+            ILogger<DetailsModel> logger,
+            IAuthorizationService? authorizationService = null)
         {
             _context = context;
             _cache = cache;
             _logger = logger;
+            _authorizationService = authorizationService;
         }
 
         public PortfolioItem PortfolioItem { get; set; } = default!;
@@ -47,16 +51,27 @@ namespace MyPortfolio.Web.Pages.Portfolio
             return Page();
         }
 
-        // 2. Xử lý khi bấm nút Thả Tim (PRIVATE - Phải đăng nhập)
-        //  Gắn [Authorize] chỉ định cho riêng hàm này
+        // 2. Xử lý khi bấm nút Thả Tim (PRIVATE - Chỉ Owner mới có quyền đổi cờ toàn cục)
         public async Task<IActionResult> OnPostToggleHeartAsync(int id)
         {
             if (User.Identity?.IsAuthenticated != true)
             {
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                    return new JsonResult(new { success = false, error = "Bạn cần đăng nhập để thực hiện chức năng này." });
+                    return new JsonResult(new { success = false, message = "Bạn cần đăng nhập để thực hiện chức năng này.", error = "Bạn cần đăng nhập để thực hiện chức năng này." }) { StatusCode = StatusCodes.Status401Unauthorized };
 
                 return Challenge();
+            }
+
+            if (_authorizationService != null)
+            {
+                var authResult = await _authorizationService.AuthorizeAsync(User, null, "OwnerOnly");
+                if (!authResult.Succeeded)
+                {
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return new JsonResult(new { success = false, message = "Chỉ chủ sở hữu (Owner) mới có quyền chỉnh sửa danh sách yêu thích.", error = "Chỉ chủ sở hữu (Owner) mới có quyền chỉnh sửa danh sách yêu thích." }) { StatusCode = StatusCodes.Status403Forbidden };
+
+                    return Forbid();
+                }
             }
 
             try
