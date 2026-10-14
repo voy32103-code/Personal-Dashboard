@@ -110,5 +110,27 @@ namespace MyPortfolio.Tests
             var reloadedItem = await context.PortfolioItems.FindAsync(1);
             Assert.False(reloadedItem!.IsFavorite);
         }
+
+        [Fact]
+        public void XssPrevention_TitleAndArtist_EscapedProperlyAgainstScriptInjection()
+        {
+            // Arrange: Payload designed to break script tags and JS strings
+            string maliciousTitle = @"Test</script><script>console.log(""XSS"")</script>\path\to\'file'";
+
+            // The old flawed approach in Details.cshtml:
+            string flawedRender = maliciousTitle.Replace("'", "\\'");
+            // Notice: The flawed approach fails because </script> is untouched!
+            Assert.Contains("</script>", flawedRender);
+
+            // The secure approach: JsonSerializer / Json.Serialize
+            string safeRender = System.Text.Json.JsonSerializer.Serialize(maliciousTitle);
+
+            // Assert: Safe output does NOT contain raw </script> tag
+            Assert.DoesNotContain("</script>", safeRender);
+            Assert.DoesNotContain("<script>", safeRender);
+            Assert.Contains(@"\u003C/script\u003E", safeRender);
+            // Assert: Backslashes are safely escaped
+            Assert.Contains(@"\\path\\to\\", safeRender);
+        }
     }
 }

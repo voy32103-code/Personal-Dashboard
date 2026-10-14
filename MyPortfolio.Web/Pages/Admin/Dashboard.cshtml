@@ -167,8 +167,8 @@
         // =========================================
         // 1. BIỂU ĐỒ CỘT (TOP TRENDING)
         // =========================================
-        const titles = @Html.Raw(Model.SongTitles != null ? JsonSerializer.Serialize(Model.SongTitles) : "[]");
-        const counts = @Html.Raw(Model.PlayCounts != null ? JsonSerializer.Serialize(Model.PlayCounts) : "[]");
+        const titles = @Json.Serialize(Model.SongTitles ?? Array.Empty<string>());
+        const counts = @Json.Serialize(Model.PlayCounts ?? Array.Empty<int>());
 
         const ctxPlays = document.getElementById('playsChart').getContext('2d');
         const gradientPlays = ctxPlays.createLinearGradient(0, 0, 0, 400);

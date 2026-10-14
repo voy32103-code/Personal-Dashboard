@@ -117,11 +117,11 @@
     <script>
         const songData = {
             id: @Model.PortfolioItem.Id,
-            audioUrl: '@(Model.PortfolioItem.AudioUrl ?? "")',
-            videoUrl: '@(Model.PortfolioItem.VideoUrl ?? "")',
-            title: '@Html.Raw(Model.PortfolioItem.Title.Replace("'", "\\'"))',
-            imageUrl: '@(Model.PortfolioItem.ImageUrl ?? "")',
-            artist: '@Html.Raw((Model.PortfolioItem.Artist ?? "Unknown").Replace("'", "\\'"))'
+            audioUrl: @Json.Serialize(Model.PortfolioItem.AudioUrl ?? ""),
+            videoUrl: @Json.Serialize(Model.PortfolioItem.VideoUrl ?? ""),
+            title: @Json.Serialize(Model.PortfolioItem.Title ?? ""),
+            imageUrl: @Json.Serialize(Model.PortfolioItem.ImageUrl ?? ""),
+            artist: @Json.Serialize(Model.PortfolioItem.Artist ?? "Unknown")
         };
 
         let rawLyrics = document.getElementById('raw-lyrics').value;

@@ -4,8 +4,7 @@
 @{
     ViewData["Title"] = ViewData["Title"] ?? "Thư Viện Dự Án";
 
-    // Serialize toàn bộ danh sách 1 lần duy nhất — KHÔNG đặt trong vòng lặp
-    var allSongsJson = JsonSerializer.Serialize(Model.Projects.Select(p => new
+    var songDtos = Model.Projects.Select(p => new
     {
         audioUrl = p.AudioUrl,
         videoUrl = p.VideoUrl,
@@ -13,7 +12,7 @@
         imageUrl = p.ImageUrl,
         artist = p.Artist,
         id = p.Id
-    }));
+    });
 }
 
 @* Thông báo lỗi từ DB *@
@@ -130,7 +129,7 @@
 @section Scripts {
     <script>
         // Inject toàn bộ danh sách bài hát 1 lần duy nhất
-        const allSongs = @Html.Raw(allSongsJson);
+        const allSongs = @Json.Serialize(songDtos);
 
         document.addEventListener("DOMContentLoaded", function () {
 
