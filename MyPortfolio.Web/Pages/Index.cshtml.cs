@@ -122,6 +122,14 @@ namespace MyPortfolio.Web.Pages
         // --- 4. TOGGLE TIM (POST) ---
         public async Task<IActionResult> OnPostToggleHeartAsync(int id)
         {
+            if (User.Identity?.IsAuthenticated != true)
+            {
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return new JsonResult(new { success = false, message = "Bạn cần đăng nhập để thực hiện chức năng này." });
+
+                return Challenge();
+            }
+
             var item = await _context.PortfolioItems.FindAsync(id);
 
             if (item == null)

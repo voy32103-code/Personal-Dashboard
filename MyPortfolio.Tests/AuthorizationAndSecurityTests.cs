@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using MyPortfolio.Core.Entities;
 using MyPortfolio.Infrastructure.Data;
+using MyPortfolio.Web.Pages;
 using MyPortfolio.Web.Pages.Portfolio;
 using Xunit;
 
@@ -76,6 +77,38 @@ namespace MyPortfolio.Tests
             // The correct check:
             bool correctCheck = nullIdentity?.IsAuthenticated != true;
             Assert.True(correctCheck);
+        }
+
+        [Fact]
+        public async Task IndexModel_ToggleHeart_WhenUserNotAuthenticated_ShouldRejectUnauthorized()
+        {
+            // Arrange
+            var options = CreateInMemoryOptions();
+            using var context = new ApplicationDbContext(options);
+            var item = new PortfolioItem { Id = 1, Title = "Song Index", IsFavorite = false };
+            context.PortfolioItems.Add(item);
+            await context.SaveChangesAsync();
+
+            var cacheMock = new Mock<IDistributedCache>();
+            var loggerMock = new Mock<ILogger<IndexModel>>();
+            var pageModel = new IndexModel(context, cacheMock.Object, loggerMock.Object);
+
+            var httpContext = new DefaultHttpContext();
+            httpContext.User = new ClaimsPrincipal(); // Anonymous visitor
+            pageModel.PageContext = new PageContext
+            {
+                HttpContext = httpContext
+            };
+
+            // Act
+            var result = await pageModel.OnPostToggleHeartAsync(1);
+
+            // Assert: Should NOT allow anonymous toggling of favorite
+            // Expect ChallengeResult or JsonResult with error/401
+            Assert.True(result is ChallengeResult || (result is JsonResult jr && jr.StatusCode == StatusCodes.Status401Unauthorized) || (result is JsonResult jr2 && jr2.Value?.ToString()?.Contains("Bạn cần đăng nhập") == true));
+            // Verify item was NOT toggled
+            var reloadedItem = await context.PortfolioItems.FindAsync(1);
+            Assert.False(reloadedItem!.IsFavorite);
         }
     }
 }
