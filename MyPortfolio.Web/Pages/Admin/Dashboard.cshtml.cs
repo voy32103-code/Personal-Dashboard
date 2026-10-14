@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages.Admin
@@ -182,36 +182,90 @@ namespace MyPortfolio.Web.Pages.Admin
             ChartLabelsJson = JsonSerializer.Serialize(labels);
             DownloadDataJson = JsonSerializer.Serialize(downloadCounts);
 
-            // 5 log gần nhất
+            const int maxGeoLookups = 5;
+            // 5 log gần nhất (giới hạn tối đa N IP)
             var rawLogs = await _context.DownloadLogs
                 .OrderByDescending(d => d.DownloadedAt)
-                .Take(5)
+                .Take(maxGeoLookups)
                 .ToListAsync();
 
-            var resultLogs = new List<LogItem>();
-            foreach (var d in rawLogs)
+            // Timeout tổng 4s cho toàn bộ lookup song song
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            var cancellationToken = cts.Token;
+
+            // Chạy lookup song song với Task.WhenAll
+            var lookupTasks = rawLogs.Select(async d =>
             {
                 var ip = d.IPAddress ?? "Unknown";
                 var maskedIp = MaskIp(ip);
-                var location = await GetGeoLocationAsync(ip);
+                var location = await GetGeoLocationAsync(ip, cancellationToken);
 
-                resultLogs.Add(new LogItem
+                return new LogItem
                 {
                     Action = "Download CV",
                     IPAddress = ip,
                     DisplayIP = maskedIp,
                     Location = location,
                     Time = d.DownloadedAt
-                });
+                };
+            }).ToList();
+
+            var resultLogs = await Task.WhenAll(lookupTasks);
+            RecentLogs = resultLogs.ToList();
+        }
+
+        public static bool IsInternalOrPrivateIp(string? ip)
+        {
+            if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown")
+                return true;
+
+            if (!IPAddress.TryParse(ip.Trim(), out var address))
+                return false;
+
+            if (IPAddress.IsLoopback(address))
+                return true;
+
+            if (address.IsIPv4MappedToIPv6)
+                address = address.MapToIPv4();
+
+            if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                var bytes = address.GetAddressBytes();
+                // 10.0.0.0/8
+                if (bytes[0] == 10) return true;
+                // 172.16.0.0/12 (172.16.0.0 đến 172.31.255.255)
+                if (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) return true;
+                // 192.168.0.0/16
+                if (bytes[0] == 192 && bytes[1] == 168) return true;
+                // 169.254.0.0/16 (IPv4 Link-local)
+                if (bytes[0] == 169 && bytes[1] == 254) return true;
+                // 127.0.0.0/8 (Loopback)
+                if (bytes[0] == 127) return true;
+
+                return false;
             }
 
-            RecentLogs = resultLogs;
+            if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+            {
+                // IPv6 Link-local (fe80::/10) hoặc Site-local
+                if (address.IsIPv6LinkLocal || address.IsIPv6SiteLocal) return true;
+
+                var bytes = address.GetAddressBytes();
+                // Unique Local Address fc00::/7 (bytes[0] & 0xfe == 0xfc)
+                if ((bytes[0] & 0xFE) == 0xFC) return true;
+
+                return false;
+            }
+
+            return false;
         }
 
         public static string MaskIp(string? ip)
         {
             if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown") return "Unknown";
-            if (ip == "::1" || ip == "127.0.0.1") return "Localhost";
+            if (ip == "::1" || ip == "127.0.0.1" || ip.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return "Localhost";
+            if (IPAddress.TryParse(ip.Trim(), out var addr) && IPAddress.IsLoopback(addr)) return "Localhost";
+
             var lastDot = ip.LastIndexOf('.');
             if (lastDot > 0)
             {
@@ -225,9 +279,9 @@ namespace MyPortfolio.Web.Pages.Admin
             return ip;
         }
 
-        private async Task<string> GetGeoLocationAsync(string ip)
+        private async Task<string> GetGeoLocationAsync(string ip, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown" || ip == "::1" || ip == "127.0.0.1" || ip.StartsWith("192.168.") || ip.StartsWith("10."))
+            if (IsInternalOrPrivateIp(ip))
             {
                 return "Mạng nội bộ / Localhost";
             }
@@ -248,11 +302,11 @@ namespace MyPortfolio.Web.Pages.Admin
             {
                 using var client = _httpClientFactory.CreateClient();
                 client.Timeout = TimeSpan.FromSeconds(3);
-                var response = await client.GetAsync($"https://ipwho.is/{ip}");
+                var response = await client.GetAsync($"https://ipwho.is/{ip}", cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    using var stream = await response.Content.ReadAsStreamAsync();
-                    using var doc = await JsonDocument.ParseAsync(stream);
+                    using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                    using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
                     var root = doc.RootElement;
                     if (root.TryGetProperty("success", out var successProp) && successProp.GetBoolean())
                     {
@@ -272,6 +326,10 @@ namespace MyPortfolio.Web.Pages.Admin
                         return locationText;
                     }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.LogWarning("Timeout khi tra cứu GeoIP cho {IP}", ip);
             }
             catch (Exception ex)
             {

@@ -142,5 +142,30 @@ namespace MyPortfolio.Tests
             Assert.Equal("118.69.182.***", pageModel.RecentLogs[0].DisplayIP);
             Assert.NotEmpty(pageModel.RecentLogs[0].Location);
         }
+
+        [Theory]
+        [InlineData("127.0.0.1", true)]
+        [InlineData("::1", true)]
+        [InlineData("10.0.0.1", true)]
+        [InlineData("10.255.255.255", true)]
+        [InlineData("192.168.0.1", true)]
+        [InlineData("192.168.255.254", true)]
+        [InlineData("172.16.0.1", true)]
+        [InlineData("172.24.10.5", true)]
+        [InlineData("172.31.255.255", true)]
+        [InlineData("169.254.0.1", true)]
+        [InlineData("169.254.169.254", true)]
+        [InlineData("fe80::1", true)]
+        [InlineData("::ffff:192.168.1.1", true)]
+        [InlineData("172.15.255.255", false)]
+        [InlineData("172.32.0.1", false)]
+        [InlineData("8.8.8.8", false)]
+        [InlineData("1.1.1.1", false)]
+        [InlineData("118.69.182.45", false)]
+        public void DashboardModel_PrivateIpDetection_RecognizesAllInternalRanges(string ip, bool expectedInternal)
+        {
+            var isInternal = MyPortfolio.Web.Pages.Admin.DashboardModel.IsInternalOrPrivateIp(ip);
+            Assert.Equal(expectedInternal, isInternal);
+        }
     }
 }
