@@ -52,9 +52,40 @@ namespace MyPortfolio.Web.Pages
         // C-4: Không hardcode id != 1 — lấy user đầu tiên trong DB (sau khi seed)
         public async Task<IActionResult> OnGetAsync()
         {
-            var user = await _context.Users
-                .OrderBy(u => u.Id)
-                .FirstOrDefaultAsync();
+            User? user = null;
+
+            // 1. Đọc User từ Distributed Cache
+            var cachedUserJson = await _cache.SafeGetStringAsync(CacheKeys.ProfileUser, _logger);
+            if (!string.IsNullOrEmpty(cachedUserJson))
+            {
+                try
+                {
+                    user = JsonSerializer.Deserialize<User>(cachedUserJson);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to deserialize cached user for key {Key}, removing stale cache.", CacheKeys.ProfileUser);
+                    await _cache.SafeRemoveAsync(CacheKeys.ProfileUser, _logger);
+                }
+            }
+
+            // 2. Cache miss -> Query DB và ghi vào cache
+            if (user == null)
+            {
+                user = await _context.Users
+                    .AsNoTracking()
+                    .OrderBy(u => u.Id)
+                    .FirstOrDefaultAsync();
+
+                if (user != null)
+                {
+                    var userCacheOptions = new DistributedCacheEntryOptions
+                    {
+                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+                    };
+                    await _cache.SafeSetStringAsync(CacheKeys.ProfileUser, JsonSerializer.Serialize(user), userCacheOptions, _logger);
+                }
+            }
 
             // Skills từ cache (an toàn qua SafeCacheExtensions)
             var cachedSkills = await _cache.SafeGetStringAsync(CacheKeys.ProfileSkills, _logger);
@@ -81,7 +112,6 @@ namespace MyPortfolio.Web.Pages
                     Summary = "SE Student @ HUFLIT • .NET Full-Stack Developer",
                     AvatarPath = "/images/no-image.png",
                 };
-                // KHÔNG gọi SaveChangesAsync() trong GET handler — seed được xử lý trong Program.cs
             }
 
             ProfileUser = user;
@@ -105,8 +135,8 @@ namespace MyPortfolio.Web.Pages
             var user = await _context.Users.OrderBy(u => u.Id).FirstOrDefaultAsync();
             if (user == null) return NotFound();
 
-            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-            var userAgent = Request.Headers["User-Agent"].ToString();
+            var ip = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
+            var userAgent = Request?.Headers["User-Agent"].ToString() ?? "Unknown";
 
             // Ghi Log vào DB
             _context.DownloadLogs.Add(new DownloadLog
@@ -118,10 +148,21 @@ namespace MyPortfolio.Web.Pages
             });
             await _context.SaveChangesAsync();
 
-            // Tăng bộ đếm tải CV nguyên tử
-            await _context.Users
-                .Where(u => u.Id == user.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.CvDownloadCount, u => u.CvDownloadCount + 1));
+            // Tăng bộ đếm tải CV nguyên tử (Hỗ trợ fallback khi chạy test với InMemory provider)
+            if (_context.Database.ProviderName?.Contains("InMemory") == true)
+            {
+                user.CvDownloadCount++;
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                await _context.Users
+                    .Where(u => u.Id == user.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(u => u.CvDownloadCount, u => u.CvDownloadCount + 1));
+            }
+
+            // Invalidate cache User để bảo đảm tính nhất quán dữ liệu (Data Consistency)
+            await _cache.SafeRemoveAsync(CacheKeys.ProfileUser, _logger);
 
             // Đọc file tĩnh PDF (HungYen_CV.pdf) từ thư mục wwwroot/uploads
             var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "HungYen_CV.pdf");

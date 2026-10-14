@@ -15,6 +15,7 @@ using StackExchange.Redis;
 using MyPortfolio.Web.Infrastructure;
 using Microsoft.Extensions.Caching.Memory;
 using MyPortfolio.Web.Pages.Portfolio;
+using System.Text.Json;
 using Xunit;
 
 namespace MyPortfolio.Tests
@@ -365,6 +366,54 @@ namespace MyPortfolio.Tests
                 // Crucial Assertion: Stale cached data is NOT returned! Search result is empty!
                 Assert.Empty(indexModelAfterDelete.Projects);
             }
+        }
+
+        [Fact]
+        public async Task ProfilePage_CachesUserEntity_AndInvalidatesOnCvDownload()
+        {
+            var options = CreateInMemoryOptions();
+            var memoryCacheOptions = Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions());
+            IDistributedCache cache = new MemoryDistributedCache(memoryCacheOptions);
+            var loggerMock = new Mock<ILogger<ProfileModel>>();
+
+            using (var initContext = new ApplicationDbContext(options))
+            {
+                initContext.Users.Add(new User
+                {
+                    Id = 1,
+                    Name = "VÕ HƯNG YÊN",
+                    Summary = "Full-Stack Dev",
+                    CvDownloadCount = 5
+                });
+                await initContext.SaveChangesAsync();
+            }
+
+            // Step 1: First OnGetAsync queries DB and writes to cache
+            using (var testContext1 = new ApplicationDbContext(options))
+            {
+                var profileModel = new ProfileModel(testContext1, cache, loggerMock.Object);
+                await profileModel.OnGetAsync();
+
+                Assert.Equal("VÕ HƯNG YÊN", profileModel.FullName);
+            }
+
+            // Verify User is now cached
+            var cachedUserJson = await cache.GetStringAsync(CacheKeys.ProfileUser);
+            Assert.NotNull(cachedUserJson);
+            var deserializedUser = JsonSerializer.Deserialize<User>(cachedUserJson);
+            Assert.NotNull(deserializedUser);
+            Assert.Equal("VÕ HƯNG YÊN", deserializedUser.Name);
+
+            // Step 2: Download CV triggers invalidation
+            using (var testContext2 = new ApplicationDbContext(options))
+            {
+                var profileModel2 = new ProfileModel(testContext2, cache, loggerMock.Object);
+                await profileModel2.OnPostDownloadCvAsync();
+            }
+
+            // Verify cache key was invalidated
+            var cachedAfterDownload = await cache.GetStringAsync(CacheKeys.ProfileUser);
+            Assert.Null(cachedAfterDownload);
         }
     }
 }
