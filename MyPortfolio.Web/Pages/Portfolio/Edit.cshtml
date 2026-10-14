@@ -207,6 +207,7 @@ Hoặc upload file LRC ở trên"></textarea>
 </div>
 
 @section Scripts {
+    <script src="~/js/lrc-cleaner.js" asp-append-version="true"></script>
     <script>
         // LRC File Upload and Clean
         document.getElementById('lrc-file-upload').addEventListener('change', function(event) {
@@ -226,38 +227,6 @@ Hoặc upload file LRC ở trên"></textarea>
             };
             reader.readAsText(file);
         });
-
-        // Clean LRC Content Function
-        function cleanLRCContent(content) {
-            const lines = content.split(/\r?\n/);
-            const cleanedLines = [];
-
-            lines.forEach(line => {
-                // Match pattern: [MM:SS.ms] text with optional word-level timestamps
-                const match = line.match(/^\[(\d{2}:\d{2}\.\d{2})\]\s*(.+)$/);
-
-                if (match) {
-                    const timestamp = match[1];
-                    let text = match[2];
-
-                    // Remove word-level timestamps like <00:12.73>
-                    text = text.replace(/<\d{2}:\d{2}\.\d{2}>/g, '');
-
-                    // Remove asterisks and extra punctuation
-                    text = text.replace(/\*/g, '');
-
-                    // Clean up extra spaces
-                    text = text.replace(/\s+/g, ' ').trim();
-
-                    // Skip empty lines
-                    if (text) {
-                        cleanedLines.push('[' + timestamp + ']' + text);
-                    }
-                }
-            });
-
-            return cleanedLines.join('\n');
-        }
 
         // Update lyrics info
         function updateLyricsInfo() {

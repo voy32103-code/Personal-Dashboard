@@ -44,5 +44,26 @@ namespace MyPortfolio.Tests
             Assert.Equal(10.50, result[0].Time, 2);
             Assert.Equal("Whitespace padded line", result[0].Text);
         }
+
+        [Fact]
+        public void Parse_MixedTwoAndThreeDigitsAndMetadataTags_ShouldHandleAllAccurately()
+        {
+            var lrc = @"[ti:Sample Title]
+[ar:Sample Artist]
+[by:Lyricist]
+[01:23.45] Hai chữ số mili giây
+[01:23.456] Ba chữ số mili giây";
+
+            var result = LrcParser.Parse(lrc);
+
+            Assert.Equal(2, result.Count);
+            // First line: 1m 23.45s = 83.45s
+            Assert.Equal(83.45, result[0].Time, 2);
+            Assert.Equal("Hai chữ số mili giây", result[0].Text);
+
+            // Second line: 1m 23.456s = 83.456s
+            Assert.Equal(83.456, result[1].Time, 3);
+            Assert.Equal("Ba chữ số mili giây", result[1].Text);
+        }
     }
 }
