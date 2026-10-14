@@ -42,8 +42,9 @@ namespace MyPortfolio.Web.Pages
         {
             string modeKey = string.IsNullOrEmpty(Mode) ? "normal" : Mode.ToLower();
             string searchKey = string.IsNullOrEmpty(SearchString) ? "none" : SearchString.ToLower().Trim();
-            // H-1: Dùng CacheKeys.HomeProjects() — đồng bộ với Create/Edit/Delete
-            string cacheKey = CacheKeys.HomeProjects(modeKey, searchKey);
+            // Lấy version hiện tại để nhúng vào cache key — bảo đảm invalidation toàn diện cho mọi search/mode
+            var version = await _cache.GetHomeProjectsVersionAsync(_logger);
+            string cacheKey = CacheKeys.HomeProjects(modeKey, searchKey, version);
 
             ViewData["Title"] = (modeKey == "library") ? "Thư Viện Của Tôi" : "Trang Chủ";
 
@@ -110,21 +111,11 @@ namespace MyPortfolio.Web.Pages
             return Page();
         }
 
-        // H-1: Dùng CacheKeys constants — đồng bộ format với Create/Edit/Delete
+        // Tăng version key: ngay lập tức vô hiệu hóa mọi biến thể cache (normal, library, mọi từ khóa search)
         private async Task InvalidateProjectsCache()
         {
-            var keysToRemove = new[]
-            {
-                CacheKeys.HomeProjectsNormal,
-                CacheKeys.HomeProjectsLibrary,
-                string.IsNullOrEmpty(SearchString) ? null : CacheKeys.HomeProjects("normal", SearchString.ToLower().Trim()),
-                string.IsNullOrEmpty(SearchString) ? null : CacheKeys.HomeProjects("library", SearchString.ToLower().Trim())
-            };
-
-            foreach (var key in keysToRemove.Where(k => k != null).Distinct())
-            {
-                await _cache.SafeRemoveAsync(key!, _logger);
-            }
+            await _cache.IncrementHomeProjectsVersionAsync(_logger);
+            await _cache.SafeRemoveAsync(CacheKeys.DashboardStats, _logger);
         }
 
         // --- 4. TOGGLE TIM (POST) ---

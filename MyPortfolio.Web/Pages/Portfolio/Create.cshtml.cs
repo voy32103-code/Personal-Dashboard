@@ -104,20 +104,11 @@ namespace MyPortfolio.Web.Pages.Portfolio
         }
 
 
-        // H-1: Dùng CacheKeys constants — fix bug invalidation không hoạt động
+        // Tăng version key: ngay lập tức vô hiệu hóa mọi biến thể cache (normal, library, mọi từ khóa search)
         private async Task InvalidateRelevantCachesAsync()
         {
-            var keysToRemove = new[]
-            {
-                CacheKeys.HomeProjectsNormal,
-                CacheKeys.HomeProjectsLibrary,
-                CacheKeys.DashboardStats
-            };
-
-            foreach (var key in keysToRemove)
-            {
-                await _cache.SafeRemoveAsync(key, _logger);
-            }
+            await _cache.IncrementHomeProjectsVersionAsync(_logger);
+            await _cache.SafeRemoveAsync(CacheKeys.DashboardStats, _logger);
         }
     }
 }

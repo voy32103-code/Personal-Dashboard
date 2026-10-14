@@ -13,6 +13,8 @@ using MyPortfolio.Infrastructure.Data;
 using MyPortfolio.Web.Pages;
 using StackExchange.Redis;
 using MyPortfolio.Web.Infrastructure;
+using Microsoft.Extensions.Caching.Memory;
+using MyPortfolio.Web.Pages.Portfolio;
 using Xunit;
 
 namespace MyPortfolio.Tests
@@ -269,6 +271,100 @@ namespace MyPortfolio.Tests
 
             // Clean up
             SafeCacheExtensions.CircuitBreaker.Reset();
+        }
+
+        [Fact]
+        public async Task VersionKey_CacheInvalidation_WhenSongModifiedOrDeleted_SearchResultsDoNotReturnStaleData()
+        {
+            // Arrange: Real In-Memory database and MemoryDistributedCache
+            var options = CreateInMemoryOptions();
+            var memoryCacheOptions = Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions());
+            IDistributedCache cache = new MemoryDistributedCache(memoryCacheOptions);
+            var loggerMock = new Mock<ILogger<IndexModel>>();
+            var deleteLoggerMock = new Mock<ILogger<DeleteModel>>();
+
+            using (var initContext = new ApplicationDbContext(options))
+            {
+                initContext.PortfolioItems.Add(new PortfolioItem
+                {
+                    Id = 10,
+                    Title = "MCK Hit Song",
+                    Description = "Original Version",
+                    CreatedDate = DateTime.UtcNow
+                });
+                await initContext.SaveChangesAsync();
+            }
+
+            // Step 1: User searches for "MCK" on Index page
+            using (var testContext1 = new ApplicationDbContext(options))
+            {
+                var indexModel = new IndexModel(testContext1, cache, loggerMock.Object)
+                {
+                    SearchString = "MCK",
+                    PageContext = new PageContext
+                    {
+                        ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(),
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary())
+                    }
+                };
+                await indexModel.OnGetAsync();
+
+                Assert.Single(indexModel.Projects);
+                Assert.Equal("MCK Hit Song", indexModel.Projects[0].Title);
+            }
+
+            // Step 2: Verify that the search result is now cached in cache
+            var v1Key = CacheKeys.HomeProjects("normal", "mck", 1);
+            var cachedJson = await cache.GetStringAsync(v1Key);
+            Assert.NotNull(cachedJson);
+            Assert.Contains("MCK Hit Song", cachedJson);
+
+            // Step 3: Admin deletes or edits the song using DeleteModel
+            var uploadServiceMock = new Mock<IFileUploadService>();
+            using (var testContext2 = new ApplicationDbContext(options))
+            {
+                var deleteModel = new DeleteModel(testContext2, deleteLoggerMock.Object, cache, uploadServiceMock.Object)
+                {
+                    PageContext = new PageContext
+                    {
+                        ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(),
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary())
+                    }
+                };
+                await deleteModel.OnPostAsync(10); // Deletes song and increments version key!
+            }
+
+            // Verify item was deleted from DB
+            using (var verifyContext = new ApplicationDbContext(options))
+            {
+                var itemInDb = await verifyContext.PortfolioItems.FindAsync(10);
+                Assert.Null(itemInDb);
+            }
+
+            // Verify version key was incremented to 2
+            var newVersion = await cache.GetHomeProjectsVersionAsync();
+            Assert.Equal(2, newVersion);
+
+            // Step 4: User searches for "MCK" again on Index page
+            using (var testContext3 = new ApplicationDbContext(options))
+            {
+                var indexModelAfterDelete = new IndexModel(testContext3, cache, loggerMock.Object)
+                {
+                    SearchString = "MCK",
+                    PageContext = new PageContext
+                    {
+                        ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(),
+                            new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary())
+                    }
+                };
+                await indexModelAfterDelete.OnGetAsync();
+
+                // Crucial Assertion: Stale cached data is NOT returned! Search result is empty!
+                Assert.Empty(indexModelAfterDelete.Projects);
+            }
         }
     }
 }

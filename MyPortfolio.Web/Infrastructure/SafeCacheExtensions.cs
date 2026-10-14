@@ -193,5 +193,34 @@ namespace MyPortfolio.Web.Infrastructure
                 logger?.LogWarning(ex, "Distributed cache remove failed for key: {CacheKey}.", key);
             }
         }
+
+        public static async Task<long> GetHomeProjectsVersionAsync(
+            this IDistributedCache cache,
+            ILogger? logger = null,
+            CancellationToken token = default)
+        {
+            var str = await cache.SafeGetStringAsync(CacheKeys.HomeProjectsVersionKey, logger, token);
+            if (long.TryParse(str, out var v) && v > 0)
+                return v;
+            return 1;
+        }
+
+        public static async Task IncrementHomeProjectsVersionAsync(
+            this IDistributedCache cache,
+            ILogger? logger = null,
+            CancellationToken token = default)
+        {
+            var current = await cache.GetHomeProjectsVersionAsync(logger, token);
+            var next = current + 1;
+            await cache.SafeSetStringAsync(
+                CacheKeys.HomeProjectsVersionKey,
+                next.ToString(),
+                new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(30)
+                },
+                logger,
+                token);
+        }
     }
 }

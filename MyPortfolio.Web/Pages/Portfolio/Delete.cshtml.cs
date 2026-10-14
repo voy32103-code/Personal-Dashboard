@@ -64,7 +64,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
                     _fileUploadService.DeleteFile(imageUrl);
                     _fileUploadService.DeleteFile(audioUrl);
 
-                    var userEmail = User.FindFirst(ClaimTypes.Email)?.Value ?? "Unknown User";
+                    var userEmail = User?.FindFirst(ClaimTypes.Email)?.Value ?? "Unknown User";
                     _logger.LogWarning("PortfolioItem {ItemId} '{Title}' deleted by {UserEmail}",
                         item.Id, item.Title, userEmail);
 
@@ -81,20 +81,11 @@ namespace MyPortfolio.Web.Pages.Portfolio
 
             return RedirectToPage("/Index");
         }
-        // H-1: CacheKeys constants — fix bug invalidation với key format sai
+        // Tăng version key: ngay lập tức vô hiệu hóa mọi biến thể cache (normal, library, mọi từ khóa search)
         private async Task InvalidateRelevantCachesAsync()
         {
-            var keysToRemove = new[]
-            {
-                CacheKeys.HomeProjectsNormal,
-                CacheKeys.HomeProjectsLibrary,
-                CacheKeys.DashboardStats
-            };
-
-            foreach (var key in keysToRemove)
-            {
-                await _cache.SafeRemoveAsync(key, _logger);
-            }
+            await _cache.IncrementHomeProjectsVersionAsync(_logger);
+            await _cache.SafeRemoveAsync(CacheKeys.DashboardStats, _logger);
         }
     }
 }
