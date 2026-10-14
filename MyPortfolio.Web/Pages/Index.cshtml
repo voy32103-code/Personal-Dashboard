@@ -9,7 +9,7 @@
         audioUrl = p.AudioUrl,
         videoUrl = p.VideoUrl,
         title = p.Title,
-        imageUrl = p.ImageUrl,
+        imageUrl = p.ImageUrl.ToOptimizedCloudinaryUrl(400),
         artist = p.Artist,
         id = p.Id
     });
@@ -56,7 +56,7 @@
                      data-id="@item.Id">
 
                     <div class="position-relative mb-3">
-                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://cdn-icons-png.flaticon.com/512/174/174872.png" : item.ImageUrl)"
+                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://cdn-icons-png.flaticon.com/512/174/174872.png" : item.ImageUrl.ToOptimizedCloudinaryUrl(400))"
                              class="w-100 rounded shadow-lg"
                              style="aspect-ratio: 1/1; object-fit: cover;"
                              loading="lazy"

@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model MyPortfolio.Web.Pages.ProfileModel
 @{
     ViewData["Title"] = "Digital Profile";
@@ -12,7 +12,7 @@
         <div class="d-flex align-items-end gap-4 header-content">
 
             <div class="neumorph-avatar-container">
-                <img src="@(Model.ProfileUser.AvatarPath ?? "/img/myimg.jpg")"
+                <img src="@(string.IsNullOrEmpty(Model.ProfileUser.AvatarPath) ? "/img/myimg.jpg" : Model.ProfileUser.AvatarPath.ToOptimizedCloudinaryUrl(400))"
                      class="rounded-circle"
                      onerror="this.src='https://via.placeholder.com/232?text=Avatar'"
                      style="width: 100%; height: 100%; object-fit: cover fill;"

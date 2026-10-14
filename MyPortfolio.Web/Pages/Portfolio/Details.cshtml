@@ -11,7 +11,7 @@
          style="background: linear-gradient(to bottom, rgba(0,0,0,0.2), #121212);">
 
         <div class="neumorph-btn p-1" style="border-radius: 8px; cursor: default;">
-            <img src="@Model.PortfolioItem.ImageUrl" class="rounded shadow" style="width: 250px; height: 250px; object-fit: cover;" alt="@Model.PortfolioItem.Title">
+            <img src="@Model.PortfolioItem.ImageUrl.ToOptimizedCloudinaryUrl(800)" class="rounded shadow" style="width: 250px; height: 250px; object-fit: cover;" alt="@Model.PortfolioItem.Title">
         </div>
 
         <div>
