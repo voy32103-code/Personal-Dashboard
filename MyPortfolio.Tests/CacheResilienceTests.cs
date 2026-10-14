@@ -12,6 +12,7 @@ using MyPortfolio.Core.Entities;
 using MyPortfolio.Infrastructure.Data;
 using MyPortfolio.Web.Pages;
 using StackExchange.Redis;
+using MyPortfolio.Web.Infrastructure;
 using Xunit;
 
 namespace MyPortfolio.Tests
@@ -177,6 +178,97 @@ namespace MyPortfolio.Tests
         {
             var anonymized = MyPortfolio.Web.Pages.Admin.DashboardModel.GetAnonymizedSubnetIp(ip);
             Assert.Equal(expectedSubnet, anonymized);
+        }
+
+        [Fact]
+        public void CacheCircuitBreaker_StartsClosed_TripsToOpenAfterThreshold_AndRecovers()
+        {
+            // Arrange: Breaker with threshold 3 failures, short break duration of 50ms for testing
+            var breaker = new CacheCircuitBreaker(failureThreshold: 3, breakDuration: TimeSpan.FromMilliseconds(50));
+
+            // Initial state: Closed, CanExecute is true
+            Assert.Equal(CircuitState.Closed, breaker.State);
+            Assert.True(breaker.CanExecute());
+
+            // 1st failure: still Closed
+            breaker.RecordFailure();
+            Assert.Equal(CircuitState.Closed, breaker.State);
+            Assert.True(breaker.CanExecute());
+
+            // 2nd failure: still Closed
+            breaker.RecordFailure();
+            Assert.Equal(CircuitState.Closed, breaker.State);
+            Assert.True(breaker.CanExecute());
+
+            // 3rd failure: trips to OPEN!
+            breaker.RecordFailure();
+            Assert.Equal(CircuitState.Open, breaker.State);
+            Assert.False(breaker.CanExecute());
+
+            // Execution is blocked while Open
+            Assert.False(breaker.CanExecute());
+
+            // Wait for break duration to elapse (> 50ms)
+            Thread.Sleep(60);
+
+            // After duration elapses: CanExecute transitions state to HalfOpen
+            Assert.True(breaker.CanExecute());
+            Assert.Equal(CircuitState.HalfOpen, breaker.State);
+
+            // If probe succeeds: transitions back to Closed
+            breaker.RecordSuccess();
+            Assert.Equal(CircuitState.Closed, breaker.State);
+            Assert.Equal(0, breaker.ConsecutiveFailures);
+            Assert.True(breaker.CanExecute());
+        }
+
+        [Fact]
+        public void CacheCircuitBreaker_WhenHalfOpenFails_TripsBackToOpen()
+        {
+            var breaker = new CacheCircuitBreaker(failureThreshold: 2, breakDuration: TimeSpan.FromMilliseconds(30));
+
+            breaker.RecordFailure();
+            breaker.RecordFailure();
+            Assert.Equal(CircuitState.Open, breaker.State);
+
+            Thread.Sleep(40);
+            Assert.True(breaker.CanExecute());
+            Assert.Equal(CircuitState.HalfOpen, breaker.State);
+
+            // Probe fails
+            breaker.RecordFailure();
+            Assert.Equal(CircuitState.Open, breaker.State);
+            Assert.False(breaker.CanExecute());
+        }
+
+        [Fact]
+        public async Task SafeGetStringAsync_WhenCircuitIsOpen_BypassesCacheProviderDirectly()
+        {
+            // Reset global breaker
+            SafeCacheExtensions.CircuitBreaker.Reset();
+
+            var cacheMock = new Mock<IDistributedCache>();
+            cacheMock
+                .Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Simulated down"));
+
+            // 3 consecutive failures to trip global breaker
+            await cacheMock.Object.SafeGetStringAsync("k1");
+            await cacheMock.Object.SafeGetStringAsync("k2");
+            await cacheMock.Object.SafeGetStringAsync("k3");
+
+            Assert.Equal(CircuitState.Open, SafeCacheExtensions.CircuitBreaker.State);
+
+            // Reset mock invocation counter to verify no further calls are made to IDistributedCache
+            cacheMock.Invocations.Clear();
+
+            // Next call should immediately return null WITHOUT calling cacheMock.GetAsync
+            var result = await cacheMock.Object.SafeGetStringAsync("k4");
+            Assert.Null(result);
+            cacheMock.Verify(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+            // Clean up
+            SafeCacheExtensions.CircuitBreaker.Reset();
         }
     }
 }

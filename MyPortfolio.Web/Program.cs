@@ -137,9 +137,23 @@ var redisConnection = builder.Configuration.GetConnectionString("RedisConnection
 
 if (!string.IsNullOrEmpty(redisConnection))
 {
+    var redisConfig = StackExchange.Redis.ConfigurationOptions.Parse(redisConnection);
+    if (!redisConnection.Contains("syncTimeout", StringComparison.OrdinalIgnoreCase))
+    {
+        redisConfig.SyncTimeout = 500;
+    }
+    if (!redisConnection.Contains("connectTimeout", StringComparison.OrdinalIgnoreCase))
+    {
+        redisConfig.ConnectTimeout = 1000;
+    }
+    if (!redisConnection.Contains("abortConnect", StringComparison.OrdinalIgnoreCase))
+    {
+        redisConfig.AbortOnConnectFail = false;
+    }
+
     builder.Services.AddStackExchangeRedisCache(options =>
     {
-        options.Configuration = redisConnection;
+        options.ConfigurationOptions = redisConfig;
         options.InstanceName = "MyPortfolio_"; // Tiền tố để không bị trùng key
     });
 }
