@@ -51,7 +51,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
         //  Gắn [Authorize] chỉ định cho riêng hàm này
         public async Task<IActionResult> OnPostToggleHeartAsync(int id)
         {
-            if (!User.Identity?.IsAuthenticated ?? false)
+            if (User.Identity?.IsAuthenticated != true)
             {
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
                     return new JsonResult(new { success = false, error = "Bạn cần đăng nhập để thực hiện chức năng này." });
