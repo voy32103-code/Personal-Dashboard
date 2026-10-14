@@ -27,6 +27,7 @@ public static class CacheKeys
     // --- Dashboard ---
     // Bump version suffix khi thay đổi DashboardStats schema
     public const string DashboardStats = "admin_dashboard_stats_v2";
+    public const string DashboardAnalytics = "admin_dashboard_analytics_v1";
 
     // --- Profile ---
     public const string ProfileSkills = "profile_skills_v1";

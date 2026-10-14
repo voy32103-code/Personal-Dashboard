@@ -415,5 +415,52 @@ namespace MyPortfolio.Tests
             var cachedAfterDownload = await cache.GetStringAsync(CacheKeys.ProfileUser);
             Assert.Null(cachedAfterDownload);
         }
+
+        [Fact]
+        public async Task DashboardModel_AggregatesSongsAndCachesAnalytics()
+        {
+            var options = CreateInMemoryOptions();
+            var memoryCacheOptions = Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions());
+            IDistributedCache cache = new MemoryDistributedCache(memoryCacheOptions);
+            var loggerMock = new Mock<ILogger<MyPortfolio.Web.Pages.Admin.DashboardModel>>();
+
+            using (var initContext = new ApplicationDbContext(options))
+            {
+                initContext.PortfolioItems.AddRange(
+                    new PortfolioItem { Id = 1, Title = "Song A", PlayCount = 10, CreatedDate = DateTime.UtcNow },
+                    new PortfolioItem { Id = 2, Title = "Song B", PlayCount = 25, CreatedDate = DateTime.UtcNow }
+                );
+                initContext.DownloadLogs.Add(new DownloadLog
+                {
+                    Id = 1,
+                    DownloadedAt = DateTime.UtcNow,
+                    IPAddress = "127.0.0.1",
+                    UserAgent = "TestAgent"
+                });
+                await initContext.SaveChangesAsync();
+            }
+
+            // Step 1: OnGetAsync computes and caches both stats and analytics
+            using (var testContext = new ApplicationDbContext(options))
+            {
+                var dashboard = new MyPortfolio.Web.Pages.Admin.DashboardModel(testContext, cache, loggerMock.Object);
+                await dashboard.OnGetAsync();
+
+                Assert.Equal(2, dashboard.TotalSongs);
+                Assert.Equal(35, dashboard.TotalPlays);
+                Assert.Equal(1, dashboard.TotalDownloads);
+            }
+
+            // Verify analytics is cached in Redis
+            var cachedAnalyticsJson = await cache.GetStringAsync(CacheKeys.DashboardAnalytics);
+            Assert.NotNull(cachedAnalyticsJson);
+            Assert.Contains("\"TotalDownloads\":1", cachedAnalyticsJson);
+
+            // Verify song stats is cached in Redis
+            var cachedStatsJson = await cache.GetStringAsync(CacheKeys.DashboardStats);
+            Assert.NotNull(cachedStatsJson);
+            Assert.Contains("\"TotalSongs\":2", cachedStatsJson);
+            Assert.Contains("\"TotalPlays\":35", cachedStatsJson);
+        }
     }
 }

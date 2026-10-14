@@ -89,19 +89,26 @@ namespace MyPortfolio.Web.Pages.Admin
 
             // =====================================================
             // 2. CACHE MISS → QUERY DATABASE
+            // Gom Count + Sum thành 1 truy vấn duy nhất — không dùng Task.WhenAll trên cùng DbContext
             // Top Trending = tổng lượt nghe (PlayCount) mỗi project
             // =====================================================
             _logger.LogInformation("🔴 Dashboard: gọi DB [{Key}]", CACHE_KEY);
 
-            TotalSongs = await _context.PortfolioItems.AsNoTracking().CountAsync();
+            var aggregate = await _context.PortfolioItems
+                .AsNoTracking()
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    TotalSongs = g.Count(),
+                    TotalPlays = g.Sum(p => p.PlayCount)
+                })
+                .FirstOrDefaultAsync();
+
+            TotalSongs = aggregate?.TotalSongs ?? 0;
+            TotalPlays = aggregate?.TotalPlays ?? 0;
 
             if (TotalSongs > 0)
             {
-                // Tính tổng lượt nghe toàn bộ
-                TotalPlays = await _context.PortfolioItems
-                    .AsNoTracking()
-                    .SumAsync(p => p.PlayCount);
-
                 // Top Trending: sắp xếp theo PlayCount giảm dần
                 var topSongs = await _context.PortfolioItems
                     .AsNoTracking()
@@ -148,22 +155,51 @@ namespace MyPortfolio.Web.Pages.Admin
                 _logger
             );
 
-            // Analytics luôn lấy fresh (không cache vì thay đổi liên tục)
             await LoadAnalyticsAsync();
         }
 
         // =====================================================
         // LOAD ANALYTICS: CV Downloads, QR Scans, Chart, Logs
-        // Tách riêng để dễ gọi lại sau khi dùng cache song stats
+        // Cache analytics 2 phút qua SafeCache (Item 9)
+        // Lưu ý: DbContext không thread-safe nên các query DB chạy tuần tự;
+        // Task.WhenAll chỉ dùng cho HTTP external geo lookup.
         // =====================================================
         private async Task LoadAnalyticsAsync()
         {
-            TotalDownloads = await _context.DownloadLogs.CountAsync();
+            // 1. Thử lấy Analytics từ cache (TTL 2 phút)
+            var cachedAnalyticsJson = await _cache.SafeGetStringAsync(CacheKeys.DashboardAnalytics, _logger);
+            if (!string.IsNullOrEmpty(cachedAnalyticsJson))
+            {
+                try
+                {
+                    var analytics = JsonSerializer.Deserialize<DashboardAnalytics>(cachedAnalyticsJson);
+                    if (analytics != null)
+                    {
+                        TotalDownloads = analytics.TotalDownloads;
+                        ChartLabelsJson = analytics.ChartLabelsJson;
+                        DownloadDataJson = analytics.DownloadDataJson;
+                        RecentLogs = analytics.RecentLogs;
+                        _logger.LogInformation("🟢 Dashboard: lấy Analytics từ Redis [{Key}]", CacheKeys.DashboardAnalytics);
+                        return;
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    _logger.LogWarning("❌ Cache Analytics lỗi: {Msg}. Đang xóa...", ex.Message);
+                    await _cache.SafeRemoveAsync(CacheKeys.DashboardAnalytics, _logger);
+                }
+            }
+
+            _logger.LogInformation("🔴 Dashboard: tính toán Analytics từ DB [{Key}]", CacheKeys.DashboardAnalytics);
+
+            // 2. Cache miss -> Thực hiện query DB tuần tự trên cùng DbContext
+            TotalDownloads = await _context.DownloadLogs.AsNoTracking().CountAsync();
 
             // Biểu đồ 7 ngày qua
             var startDate = DateTime.UtcNow.AddDays(-6).Date;
 
             var downloads = await _context.DownloadLogs
+                .AsNoTracking()
                 .Where(d => d.DownloadedAt >= startDate)
                 .GroupBy(d => d.DownloadedAt.Date)
                 .Select(g => new { Date = g.Key, Count = g.Count() })
@@ -185,6 +221,7 @@ namespace MyPortfolio.Web.Pages.Admin
             const int maxGeoLookups = 5;
             // 5 log gần nhất (giới hạn tối đa N IP)
             var rawLogs = await _context.DownloadLogs
+                .AsNoTracking()
                 .OrderByDescending(d => d.DownloadedAt)
                 .Take(maxGeoLookups)
                 .ToListAsync();
@@ -193,7 +230,7 @@ namespace MyPortfolio.Web.Pages.Admin
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
             var cancellationToken = cts.Token;
 
-            // Chạy lookup song song với Task.WhenAll
+            // Chạy lookup song song với Task.WhenAll (chỉ gọi HTTP ngoài, KHÔNG dùng DbContext)
             var lookupTasks = rawLogs.Select(async d =>
             {
                 var ip = d.IPAddress ?? "Unknown";
@@ -212,6 +249,23 @@ namespace MyPortfolio.Web.Pages.Admin
 
             var resultLogs = await Task.WhenAll(lookupTasks);
             RecentLogs = resultLogs.ToList();
+
+            // 3. Cache analytics 2 phút qua SafeCache
+            var analyticsToCache = new DashboardAnalytics
+            {
+                TotalDownloads = TotalDownloads,
+                ChartLabelsJson = ChartLabelsJson,
+                DownloadDataJson = DownloadDataJson,
+                RecentLogs = RecentLogs
+            };
+
+            await _cache.SafeSetStringAsync(
+                CacheKeys.DashboardAnalytics,
+                JsonSerializer.Serialize(analyticsToCache),
+                new DistributedCacheEntryOptions()
+                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(2)),
+                _logger
+            );
         }
 
         public static bool IsInternalOrPrivateIp(string? ip)
@@ -389,6 +443,14 @@ namespace MyPortfolio.Web.Pages.Admin
             public int[] Counts { get; init; } = Array.Empty<int>();
             public int TotalSongs { get; init; }
             public int TotalPlays { get; init; }
+        }
+
+        public class DashboardAnalytics
+        {
+            public int TotalDownloads { get; set; }
+            public string ChartLabelsJson { get; set; } = "[]";
+            public string DownloadDataJson { get; set; } = "[]";
+            public List<LogItem> RecentLogs { get; set; } = new();
         }
     }
 }
