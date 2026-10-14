@@ -345,6 +345,45 @@
         startConnection();
 
         // ==========================================
+        // THROTTLE (JS THUẦN) - Giới hạn tần suất gọi SignalR khi Seek (200ms)
+        // ==========================================
+        function throttle(func, wait) {
+            let timeout = null;
+            let previous = 0;
+            return function (...args) {
+                const now = Date.now();
+                const remaining = wait - (now - previous);
+                if (remaining <= 0 || remaining > wait) {
+                    if (timeout) {
+                        clearTimeout(timeout);
+                        timeout = null;
+                    }
+                    previous = now;
+                    func.apply(this, args);
+                } else if (!timeout) {
+                    timeout = setTimeout(() => {
+                        previous = Date.now();
+                        timeout = null;
+                        func.apply(this, args);
+                    }, remaining);
+                }
+            };
+        }
+
+        // Throttle SignalR seek 200ms để tránh flood socket khi user bấm/kéo tua liên tục
+        var throttledSignalRSeek = throttle(function (time, audioSrc, videoUrl) {
+            if (connection && connection.state === signalR.HubConnectionState.Connected) {
+                connection.invoke("SendMusicAction", "play", audioSrc, time, videoUrl);
+            }
+        }, 200);
+
+        window.sendSignalRSeek = function (time) {
+            if (!audio || !audio.src) return;
+            var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
+            throttledSignalRSeek(time, audio.src, currentVideo);
+        };
+
+        // ==========================================
         // LOGIC PHÁT NHẠC
         // ==========================================
         function playMusic(url, title, img, desc, artist, listData, videoUrl) {
@@ -594,10 +633,8 @@
                 var newTime = percent * audio.duration;
                 audio.currentTime = newTime;
 
-                if (connection.state === signalR.HubConnectionState.Connected) {
-                    var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
-                    connection.invoke("SendMusicAction", "play", audio.src, newTime, currentVideo);
-                }
+                var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
+                throttledSignalRSeek(newTime, audio.src, currentVideo);
             }
         });
 

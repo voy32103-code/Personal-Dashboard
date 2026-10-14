@@ -304,6 +304,9 @@
                     layoutPlayIcon.classList.remove('fa-play');
                     layoutPlayIcon.classList.add('fa-pause');
                 }
+                if (typeof window.sendSignalRSeek === 'function') {
+                    window.sendSignalRSeek(time);
+                }
             }
         }
     </script>
