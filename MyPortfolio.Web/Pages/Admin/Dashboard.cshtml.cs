@@ -23,12 +23,18 @@ namespace MyPortfolio.Web.Pages.Admin
         private const int TOP_SONGS_COUNT = 10;
         private const int CACHE_DURATION_MINUTES = 10;
         private const string CACHE_KEY = "admin_dashboard_stats_v2"; // bump version khi thay đổi schema
+        private readonly IHttpClientFactory? _httpClientFactory;
 
-        public DashboardModel(ApplicationDbContext context, IDistributedCache cache, ILogger<DashboardModel> logger)
+        public DashboardModel(
+            ApplicationDbContext context,
+            IDistributedCache cache,
+            ILogger<DashboardModel> logger,
+            IHttpClientFactory? httpClientFactory = null)
         {
             _context = context;
             _cache = cache;
             _logger = logger;
+            _httpClientFactory = httpClientFactory;
         }
 
         // --- DỮ LIỆU BÀI HÁT ---
@@ -47,6 +53,8 @@ namespace MyPortfolio.Web.Pages.Admin
         {
             public string Action { get; set; } = string.Empty;
             public string IPAddress { get; set; } = string.Empty;
+            public string DisplayIP { get; set; } = string.Empty;
+            public string Location { get; set; } = string.Empty;
             public DateTime Time { get; set; }
         }
 
@@ -175,16 +183,102 @@ namespace MyPortfolio.Web.Pages.Admin
             DownloadDataJson = JsonSerializer.Serialize(downloadCounts);
 
             // 5 log gần nhất
-            RecentLogs = await _context.DownloadLogs
+            var rawLogs = await _context.DownloadLogs
                 .OrderByDescending(d => d.DownloadedAt)
                 .Take(5)
-                .Select(d => new LogItem
+                .ToListAsync();
+
+            var resultLogs = new List<LogItem>();
+            foreach (var d in rawLogs)
+            {
+                var ip = d.IPAddress ?? "Unknown";
+                var maskedIp = MaskIp(ip);
+                var location = await GetGeoLocationAsync(ip);
+
+                resultLogs.Add(new LogItem
                 {
                     Action = "Download CV",
-                    IPAddress = d.IPAddress ?? "Unknown",
+                    IPAddress = ip,
+                    DisplayIP = maskedIp,
+                    Location = location,
                     Time = d.DownloadedAt
-                })
-                .ToListAsync();
+                });
+            }
+
+            RecentLogs = resultLogs;
+        }
+
+        public static string MaskIp(string? ip)
+        {
+            if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown") return "Unknown";
+            if (ip == "::1" || ip == "127.0.0.1") return "Localhost";
+            var lastDot = ip.LastIndexOf('.');
+            if (lastDot > 0)
+            {
+                return ip.Substring(0, lastDot) + ".***";
+            }
+            var lastColon = ip.LastIndexOf(':');
+            if (lastColon > 0)
+            {
+                return ip.Substring(0, lastColon) + ":****";
+            }
+            return ip;
+        }
+
+        private async Task<string> GetGeoLocationAsync(string ip)
+        {
+            if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown" || ip == "::1" || ip == "127.0.0.1" || ip.StartsWith("192.168.") || ip.StartsWith("10."))
+            {
+                return "Mạng nội bộ / Localhost";
+            }
+
+            var cacheKey = $"geo_ip_{ip.Replace(":", "_")}";
+            var cachedLocation = await _cache.SafeGetStringAsync(cacheKey, _logger);
+            if (!string.IsNullOrEmpty(cachedLocation))
+            {
+                return cachedLocation;
+            }
+
+            if (_httpClientFactory == null)
+            {
+                return "Không xác định";
+            }
+
+            try
+            {
+                using var client = _httpClientFactory.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(3);
+                var response = await client.GetAsync($"https://ipwho.is/{ip}");
+                if (response.IsSuccessStatusCode)
+                {
+                    using var stream = await response.Content.ReadAsStreamAsync();
+                    using var doc = await JsonDocument.ParseAsync(stream);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("success", out var successProp) && successProp.GetBoolean())
+                    {
+                        var city = root.TryGetProperty("city", out var cityProp) ? cityProp.GetString() : "";
+                        var country = root.TryGetProperty("country_code", out var ccProp) ? ccProp.GetString() : "";
+                        var isp = root.TryGetProperty("connection", out var connProp) && connProp.TryGetProperty("isp", out var ispProp) ? ispProp.GetString() : "";
+
+                        var locationText = $"{city}, {country}".Trim(',', ' ');
+                        if (!string.IsNullOrEmpty(isp)) locationText += $" — {isp}";
+                        if (string.IsNullOrEmpty(locationText)) locationText = "Không xác định";
+
+                        await _cache.SafeSetStringAsync(cacheKey, locationText, new DistributedCacheEntryOptions
+                        {
+                            AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24)
+                        }, _logger);
+
+                        return locationText;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Không thể tra cứu GeoIP cho {IP}: {Msg}", ip, ex.Message);
+            }
+
+            return "Không xác định";
         }
 
         // Helper: gán stats từ cache object sang properties

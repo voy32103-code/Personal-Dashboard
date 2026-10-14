@@ -141,8 +141,8 @@
                                 </span>
                             </div>
                             <div class="text-secondary small mt-1">
-                                IP: <span class="text-warning visitor-ip">@log.IPAddress</span>
-                                <span class="geo-location text-info fst-italic"> (Đang tra cứu...)</span>
+                                IP: <span class="text-warning visitor-ip">@log.DisplayIP</span>
+                                <span class="geo-location text-info fst-italic">@(string.IsNullOrEmpty(log.Location) ? "" : $" ({log.Location})")</span>
                             </div>
                         </div>
                     }
@@ -255,44 +255,5 @@
                 }
             }
         });
-
-        // =========================================
-        // 3. IP GEOLOCATION (Có Cache chống Rate Limit)
-        // =========================================
-        async function fetchGeoData() {
-            const ipElements = document.querySelectorAll('.visitor-ip');
-            const ipCache = {};
-
-            for (let el of ipElements) {
-                const ip      = el.innerText.trim();
-                const geoSpan = el.nextElementSibling;
-
-                if (ip === '::1' || ip === '127.0.0.1') {
-                    geoSpan.innerText = " (Localhost)";
-                    continue;
-                }
-
-                if (ipCache[ip]) {
-                    geoSpan.innerText = ipCache[ip];
-                    continue;
-                }
-
-                try {
-                    const res  = await fetch(`https://ipwho.is/${ip}`);
-                    const data = await res.json();
-
-                    const locationText = data.success
-                        ? ` (${data.city}, ${data.country_code} — ${data.connection?.isp ?? ''})`
-                        : " (Không xác định)";
-
-                    geoSpan.innerText = locationText;
-                    ipCache[ip] = locationText;
-                } catch {
-                    geoSpan.innerText = " (Lỗi tra cứu)";
-                }
-            }
-        }
-
-        fetchGeoData();
     });
 </script>

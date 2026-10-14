@@ -104,5 +104,43 @@ namespace MyPortfolio.Tests
             var ex = await Record.ExceptionAsync(() => pageModel.OnGetAsync());
             Assert.Null(ex);
         }
+
+        [Fact]
+        public void DashboardModel_IpMasking_ProtectsVisitorPrivacy()
+        {
+            Assert.Equal("118.69.182.***", MyPortfolio.Web.Pages.Admin.DashboardModel.MaskIp("118.69.182.45"));
+            Assert.Equal("Localhost", MyPortfolio.Web.Pages.Admin.DashboardModel.MaskIp("127.0.0.1"));
+            Assert.Equal("Localhost", MyPortfolio.Web.Pages.Admin.DashboardModel.MaskIp("::1"));
+            Assert.Equal("2001:db8:85a3::8a2e:370:****", MyPortfolio.Web.Pages.Admin.DashboardModel.MaskIp("2001:db8:85a3::8a2e:370:7334"));
+            Assert.Equal("Unknown", MyPortfolio.Web.Pages.Admin.DashboardModel.MaskIp(null));
+        }
+
+        [Fact]
+        public async Task DashboardModel_OnGetAsync_ResolvesMaskedLogsSafely()
+        {
+            var options = CreateInMemoryOptions();
+            using (var initContext = new ApplicationDbContext(options))
+            {
+                initContext.DownloadLogs.Add(new DownloadLog
+                {
+                    Id = 1,
+                    DownloadedAt = DateTime.UtcNow,
+                    IPAddress = "118.69.182.45",
+                    UserAgent = "Mozilla/5.0"
+                });
+                await initContext.SaveChangesAsync();
+            }
+
+            var cacheMock = new Mock<IDistributedCache>();
+            var loggerMock = new Mock<ILogger<MyPortfolio.Web.Pages.Admin.DashboardModel>>();
+            using var testContext = new ApplicationDbContext(options);
+            var pageModel = new MyPortfolio.Web.Pages.Admin.DashboardModel(testContext, cacheMock.Object, loggerMock.Object);
+
+            await pageModel.OnGetAsync();
+
+            Assert.Single(pageModel.RecentLogs);
+            Assert.Equal("118.69.182.***", pageModel.RecentLogs[0].DisplayIP);
+            Assert.NotEmpty(pageModel.RecentLogs[0].Location);
+        }
     }
 }
