@@ -210,7 +210,22 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseForwardedHeaders();
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // Static files có fingerprint (?v=... từ asp-append-version): cache dài 1 năm, immutable
+        if (ctx.Context.Request.Query.ContainsKey("v"))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+        else
+        {
+            // Static files không có fingerprint: max-age ngắn (600s = 10 phút) tránh stale cache
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=600";
+        }
+    }
+});
 app.UseRouting();
 app.UseResponseCaching();
 
