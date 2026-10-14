@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -28,11 +28,6 @@ namespace MyPortfolio.Infrastructure.Migrations
                 oldClrType: typeof(string),
                 oldType: "text");
 
-            migrationBuilder.AddColumn<string>(
-                name: "AvatarPath",
-                table: "Users",
-                type: "text",
-                nullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "Title",
@@ -83,9 +78,6 @@ namespace MyPortfolio.Infrastructure.Migrations
                 name: "IX_DownloadLogs_DownloadedAt",
                 table: "DownloadLogs");
 
-            migrationBuilder.DropColumn(
-                name: "AvatarPath",
-                table: "Users");
 
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
