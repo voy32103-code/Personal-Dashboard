@@ -39,8 +39,8 @@ namespace MyPortfolio.Web.Pages
 
             ViewData["Title"] = (modeKey == "library") ? "Thư Viện Của Tôi" : "Trang Chủ";
 
-            // --- 1. THử LẤY TỪ CACHE ---
-            var cachedData = await _cache.GetStringAsync(cacheKey);
+            // --- 1. THỬ LẤY TỪ CACHE (An toàn với SafeGetStringAsync) ---
+            var cachedData = await _cache.SafeGetStringAsync(cacheKey, _logger);
 
             if (!string.IsNullOrEmpty(cachedData))
             {
@@ -50,14 +50,13 @@ namespace MyPortfolio.Web.Pages
                     if (cached == null) throw new InvalidOperationException("Deserialization trả về null.");
 
                     Projects = cached;
-                    // M-1: Dùng ILogger thay vì Console.WriteLine
                     _logger.LogInformation("Cache HIT: {CacheKey}", cacheKey);
                     return Page();
                 }
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Cache read failed for key: {CacheKey}. Removing stale cache.", cacheKey);
-                    await _cache.RemoveAsync(cacheKey);
+                    await _cache.SafeRemoveAsync(cacheKey, _logger);
                 }
             }
 
@@ -90,7 +89,7 @@ namespace MyPortfolio.Web.Pages
                     var options = new DistributedCacheEntryOptions()
                         .SetAbsoluteExpiration(TimeSpan.FromMinutes(10));
 
-                    await _cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(Projects), options);
+                    await _cache.SafeSetStringAsync(cacheKey, JsonSerializer.Serialize(Projects), options, _logger);
                 }
             }
             catch (Exception ex)
@@ -116,7 +115,7 @@ namespace MyPortfolio.Web.Pages
 
             foreach (var key in keysToRemove.Where(k => k != null).Distinct())
             {
-                await _cache.RemoveAsync(key!);
+                await _cache.SafeRemoveAsync(key!, _logger);
             }
         }
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages.Admin
 {
@@ -52,9 +53,9 @@ namespace MyPortfolio.Web.Pages.Admin
         public async Task OnGetAsync()
         {
             // =====================================================
-            // 1. THỬ LẤY TOÀN BỘ STATS TỪ CACHE
+            // 1. THỬ LẤY TOÀN BỘ STATS TỪ CACHE (An toàn với SafeGetStringAsync)
             // =====================================================
-            var cachedData = await _cache.GetStringAsync(CACHE_KEY);
+            var cachedData = await _cache.SafeGetStringAsync(CACHE_KEY, _logger);
 
             if (!string.IsNullOrEmpty(cachedData))
             {
@@ -74,7 +75,7 @@ namespace MyPortfolio.Web.Pages.Admin
                 catch (JsonException ex)
                 {
                     _logger.LogWarning("❌ Cache lỗi: {Msg}. Đang xóa...", ex.Message);
-                    await _cache.RemoveAsync(CACHE_KEY);
+                    await _cache.SafeRemoveAsync(CACHE_KEY, _logger);
                 }
             }
 
@@ -131,11 +132,12 @@ namespace MyPortfolio.Web.Pages.Admin
                 TotalPlays = TotalPlays
             };
 
-            await _cache.SetStringAsync(
+            await _cache.SafeSetStringAsync(
                 CACHE_KEY,
                 JsonSerializer.Serialize(statsToCache),
                 new DistributedCacheEntryOptions()
-                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(CACHE_DURATION_MINUTES))
+                    .SetAbsoluteExpiration(TimeSpan.FromMinutes(CACHE_DURATION_MINUTES)),
+                _logger
             );
 
             // Analytics luôn lấy fresh (không cache vì thay đổi liên tục)

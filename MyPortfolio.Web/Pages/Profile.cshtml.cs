@@ -27,11 +27,13 @@ namespace MyPortfolio.Web.Pages
     {
         private readonly ApplicationDbContext _context;
         private readonly IDistributedCache _cache;
+        private readonly ILogger<ProfileModel> _logger;
 
-        public ProfileModel(ApplicationDbContext context, IDistributedCache cache)
+        public ProfileModel(ApplicationDbContext context, IDistributedCache cache, ILogger<ProfileModel> logger)
         {
             _context = context;
             _cache = cache;
+            _logger = logger;
             // M-5: QuestPDF.Settings.License được set trong Program.cs, không cần set lại ở đây
         }
 
@@ -54,8 +56,8 @@ namespace MyPortfolio.Web.Pages
                 .OrderBy(u => u.Id)
                 .FirstOrDefaultAsync();
 
-            // Skills từ cache (dùng CacheKeys constant để nhất quán)
-            var cachedSkills = await _cache.GetStringAsync(CacheKeys.ProfileSkills);
+            // Skills từ cache (an toàn qua SafeCacheExtensions)
+            var cachedSkills = await _cache.SafeGetStringAsync(CacheKeys.ProfileSkills, _logger);
             if (cachedSkills != null)
             {
                 Skills = JsonSerializer.Deserialize<List<SkillItem>>(cachedSkills) ?? BuildDefaultSkills();
@@ -67,7 +69,7 @@ namespace MyPortfolio.Web.Pages
                 {
                     AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
                 };
-                await _cache.SetStringAsync(CacheKeys.ProfileSkills, JsonSerializer.Serialize(Skills), cacheOptions);
+                await _cache.SafeSetStringAsync(CacheKeys.ProfileSkills, JsonSerializer.Serialize(Skills), cacheOptions, _logger);
             }
 
             // Nếu không tìm thấy user (seed chưa chạy), dùng fallback tạm

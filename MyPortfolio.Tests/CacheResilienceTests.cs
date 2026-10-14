@@ -69,5 +69,40 @@ namespace MyPortfolio.Tests
             Assert.Null(ex);
             Assert.NotEmpty(pageModel.Projects);
         }
+
+        [Fact]
+        public async Task ProfilePage_WhenDistributedCacheThrowsException_ShouldGracefullyFallback()
+        {
+            var options = CreateInMemoryOptions();
+            var brokenCacheMock = new Mock<IDistributedCache>();
+            brokenCacheMock
+                .Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Throws(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Simulated Redis outage"));
+
+            var loggerMock = new Mock<ILogger<ProfileModel>>();
+            using var testContext = new ApplicationDbContext(options);
+            var pageModel = new ProfileModel(testContext, brokenCacheMock.Object, loggerMock.Object);
+
+            var ex = await Record.ExceptionAsync(() => pageModel.OnGetAsync());
+            Assert.Null(ex);
+            Assert.NotEmpty(pageModel.Skills);
+        }
+
+        [Fact]
+        public async Task DashboardPage_WhenDistributedCacheThrowsException_ShouldGracefullyFallbackToDatabase()
+        {
+            var options = CreateInMemoryOptions();
+            var brokenCacheMock = new Mock<IDistributedCache>();
+            brokenCacheMock
+                .Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Throws(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Simulated Redis outage"));
+
+            var loggerMock = new Mock<ILogger<MyPortfolio.Web.Pages.Admin.DashboardModel>>();
+            using var testContext = new ApplicationDbContext(options);
+            var pageModel = new MyPortfolio.Web.Pages.Admin.DashboardModel(testContext, brokenCacheMock.Object, loggerMock.Object);
+
+            var ex = await Record.ExceptionAsync(() => pageModel.OnGetAsync());
+            Assert.Null(ex);
+        }
     }
 }

@@ -150,8 +150,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
             var keysToRemove = new[] { CacheKeys.HomeProjectsNormal, CacheKeys.HomeProjectsLibrary, CacheKeys.DashboardStats };
             foreach (var key in keysToRemove)
             {
-                try { await _cache.RemoveAsync(key); }
-                catch { /* Bỏ qua lỗi cache */ }
+                await _cache.SafeRemoveAsync(key, _logger);
             }
         }
     }

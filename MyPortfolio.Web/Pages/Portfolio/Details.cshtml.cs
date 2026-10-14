@@ -119,14 +119,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
 
             foreach (var key in keysToRemove)
             {
-                try
-                {
-                    await _cache.RemoveAsync(key);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning($"Không thể xóa cache {key}: {ex.Message}");
-                }
+                await _cache.SafeRemoveAsync(key, _logger);
             }
         }
     }

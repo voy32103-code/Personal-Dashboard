@@ -116,7 +116,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
 
             foreach (var key in keysToRemove)
             {
-                await _cache.RemoveAsync(key);
+                await _cache.SafeRemoveAsync(key, _logger);
             }
         }
     }
