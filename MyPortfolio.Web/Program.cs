@@ -227,12 +227,15 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<MyPortfolio.Infrastructure.Data.ApplicationDbContext>();
-        context.Database.Migrate();
+        var config = services.GetRequiredService<IConfiguration>();
+        if (!config.GetValue<bool>("SkipMigrations", false))
+        {
+            context.Database.Migrate();
+        }
 
         // Seed profile user nếu chưa tồn tại (chạy 1 lần duy nhất)
         if (!context.Users.Any())
         {
-            var config = services.GetRequiredService<IConfiguration>();
             context.Users.Add(new MyPortfolio.Core.Entities.User
             {
                 Name = config["Profile:Name"] ?? "VÕ HƯNG YÊN",

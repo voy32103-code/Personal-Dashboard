@@ -187,6 +187,8 @@
                     })
                     .catch(err => console.error("Lỗi đếm lượt nghe:", err));
                 });
+            });
+
             // --- 4. ĐỒNG BỘ TRẠNG THÁI BÀI HÁT ĐANG PHÁT LÊN THẺ (CARD) ---
             function updateCardVisualStates(activeId, isPlaying) {
                 document.querySelectorAll('.js-play-card').forEach(function (card) {
@@ -236,7 +238,8 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
-                    'RequestVerificationToken': token
+                    'RequestVerificationToken': token,
+                    'X-Requested-With': 'XMLHttpRequest'
                 }
             })
             .then(r => r.json())
@@ -248,9 +251,9 @@
                     }
                 } else {
                     if (window.showToast) {
-                        window.showToast("Có lỗi xảy ra, vui lòng thử lại!", "danger");
+                        window.showToast(d.message || d.error || "Có lỗi xảy ra, vui lòng thử lại!", "danger");
                     } else {
-                        alert("Có lỗi xảy ra, vui lòng thử lại!");
+                        alert(d.message || d.error || "Có lỗi xảy ra, vui lòng thử lại!");
                     }
                 }
             })
