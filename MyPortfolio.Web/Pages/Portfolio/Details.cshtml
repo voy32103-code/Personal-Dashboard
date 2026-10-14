@@ -205,7 +205,7 @@
             const lines = lrc.split('\n');
             const result = [];
             lines.forEach(line => {
-                const match = line.match(/^\s*\[(\d{2}):(\d{2})(?:[.:](\d{2,3}))?\](.*)/);
+                const match = line.match(/^\s*\[(\d{2,}):(\d{2})(?:[.:](\d{2,3}))?\](.*)/);
                 if (match) {
                     const minutes = parseInt(match[1], 10);
                     const seconds = parseInt(match[2], 10);

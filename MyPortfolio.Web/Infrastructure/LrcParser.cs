@@ -12,7 +12,7 @@ namespace MyPortfolio.Web.Infrastructure
 
     public static class LrcParser
     {
-        private static readonly Regex LrcRegex = new Regex(@"^\s*\[(\d{2}):(\d{2})(?:[.:](\d{2,3}))?\](.*)", RegexOptions.Compiled);
+        private static readonly Regex LrcRegex = new Regex(@"^\s*\[(\d{2,}):(\d{2})(?:[.:](\d{2,3}))?\](.*)", RegexOptions.Compiled);
 
         public static List<LrcLine> Parse(string? lrcContent)
         {

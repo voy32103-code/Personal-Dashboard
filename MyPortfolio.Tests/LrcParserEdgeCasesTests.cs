@@ -65,5 +65,30 @@ namespace MyPortfolio.Tests
             Assert.Equal(83.456, result[1].Time, 3);
             Assert.Equal("Ba chữ số mili giây", result[1].Text);
         }
+
+        [Fact]
+        public void Parse_WithThreeDigitMinutes_ShouldCalculateAccurateTime()
+        {
+            // E.g. long podcasts, audiobooks, or live concerts
+            var lrc = "[102:45.67] Audio dài trên 100 phút";
+            var result = LrcParser.Parse(lrc);
+
+            Assert.Single(result);
+            // 102 minutes * 60 + 45.67 = 6165.67 seconds
+            Assert.Equal(6165.67, result[0].Time, 2);
+            Assert.Equal("Audio dài trên 100 phút", result[0].Text);
+        }
+
+        [Fact]
+        public void Parse_TimestampWithoutText_ShouldPreserveSilenceCue()
+        {
+            // Interlude / silence cue line used to clear previous active lyric
+            var lrc = "[01:23.45]";
+            var result = LrcParser.Parse(lrc);
+
+            Assert.Single(result);
+            Assert.Equal(83.45, result[0].Time, 2);
+            Assert.Equal(string.Empty, result[0].Text);
+        }
     }
 }

@@ -2,32 +2,65 @@
  * LRC Lyrics Cleaner and Validator Helper
  * Shared between Create.cshtml and Edit.cshtml
  */
-function cleanLRCContent(content) {
+function cleanLRCContent(content, options) {
+    const opts = Object.assign({
+        keepEmptyTimestamps: true,  // Chủ đích: Giữ lại timestamp không chữ làm điểm ngắt interlude/khoảng lặng
+        splitMultiTimestamps: true   // Tách dòng nhiều timestamp [t1][t2] thành các dòng độc lập cho player
+    }, options);
+
     if (!content) return '';
     const lines = content.split(/\r?\n/);
     const cleanedLines = [];
 
+    // Regex token timestamp: [MM:SS.ms], chấp nhận phút từ 2 chữ số trở lên (\d{2,}), ms 2 hoặc 3 chữ số (\d{2,3})
+    const timestampTokenRegex = /\[(\d{2,}:\d{2}(?:\.\d{2,3})?)\]/g;
+    // Regex timestamp cấp từ <MM:SS.ms>
+    const wordLevelRegex = /<\d{2,}:\d{2}(?:\.\d{2,3})?>/g;
+
     lines.forEach(line => {
-        // Match pattern: [MM:SS.ms] text, accepting 2 or 3 digits for milliseconds (\d{2,3})
-        // Metadata tags like [ti:], [ar:], [al:], [by:], [offset:] are naturally skipped
-        const match = line.match(/^\s*\[(\d{2}:\d{2}\.\d{2,3})\]\s*(.+)$/);
+        const trimmedLine = line.trim();
+        if (!trimmedLine) return;
 
-        if (match) {
-            const timestamp = match[1];
-            let text = match[2];
+        // Tìm chuỗi các timestamp ở đầu dòng
+        const initialMatch = trimmedLine.match(/^(\s*\[\d{2,}:\d{2}(?:\.\d{2,3})?\])+/);
+        if (!initialMatch) {
+            // Bỏ qua metadata [ti:], [ar:], [al:], [by:] hoặc plain text không có timestamp
+            return;
+        }
 
-            // Remove word-level timestamps like <00:12.73> or <00:12.734>
-            text = text.replace(/<\d{2}:\d{2}(?:\.\d{2,3})?>/g, '');
+        const timestampSection = initialMatch[0];
+        const timestamps = [];
+        let match;
+        timestampTokenRegex.lastIndex = 0;
+        while ((match = timestampTokenRegex.exec(timestampSection)) !== null) {
+            timestamps.push(match[1]);
+        }
 
-            // Remove asterisks and clean special chars
-            text = text.replace(/\*/g, '');
+        // Lấy nội dung lời bài hát sau phần timestamp
+        let text = trimmedLine.slice(timestampSection.length);
 
-            // Clean up extra spaces
-            text = text.replace(/\s+/g, ' ').trim();
+        // Loại bỏ word-level timestamps <...>
+        text = text.replace(wordLevelRegex, '');
+        // Loại bỏ dấu sao hoặc ký tự trang trí
+        text = text.replace(/\*/g, '');
+        // Chuẩn hóa khoảng trắng
+        text = text.replace(/\s+/g, ' ').trim();
 
-            // Skip empty lines
-            if (text) {
-                cleanedLines.push('[' + timestamp + '] ' + text);
+        // Xử lý dòng timestamp không có chữ:
+        // Nếu opts.keepEmptyTimestamps = false thì bỏ qua. Mặc định giữ lại làm điểm ngắt nhạc.
+        if (!text && !opts.keepEmptyTimestamps) {
+            return;
+        }
+
+        if (timestamps.length > 0) {
+            if (opts.splitMultiTimestamps && timestamps.length > 1) {
+                // Tách nhiều timestamp thành từng dòng độc lập
+                timestamps.forEach(ts => {
+                    cleanedLines.push(text ? `[${ts}] ${text}` : `[${ts}]`);
+                });
+            } else {
+                const tsPrefix = timestamps.map(ts => `[${ts}]`).join('');
+                cleanedLines.push(text ? `${tsPrefix} ${text}` : tsPrefix);
             }
         }
     });
@@ -37,7 +70,7 @@ function cleanLRCContent(content) {
 
 function isLrcFormat(content) {
     if (!content) return false;
-    return /\[\d{2}:\d{2}\.\d{2,3}\]/.test(content);
+    return /\[\d{2,}:\d{2}(?:\.\d{2,3})?\]/.test(content);
 }
 
 if (typeof window !== 'undefined') {
