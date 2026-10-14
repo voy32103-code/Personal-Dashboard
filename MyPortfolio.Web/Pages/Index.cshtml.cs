@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using MyPortfolio.Core.Entities;
+using MyPortfolio.Core.DTOs;
 using MyPortfolio.Infrastructure.Data;
 using Microsoft.Extensions.Caching.Distributed;
 using System.Text.Json;
@@ -30,7 +31,7 @@ namespace MyPortfolio.Web.Pages
             _authorizationService = authorizationService;
         }
 
-        public IList<PortfolioItem> Projects { get; set; } = new List<PortfolioItem>();
+        public IList<PortfolioItemDto> Projects { get; set; } = new List<PortfolioItemDto>();
 
         [BindProperty(SupportsGet = true)]
         public string? SearchString { get; set; }
@@ -55,7 +56,7 @@ namespace MyPortfolio.Web.Pages
             {
                 try
                 {
-                    var cached = JsonSerializer.Deserialize<List<PortfolioItem>>(cachedData);
+                    var cached = JsonSerializer.Deserialize<List<PortfolioItemDto>>(cachedData);
                     if (cached == null) throw new InvalidOperationException("Deserialization trả về null.");
 
                     Projects = cached;
@@ -74,7 +75,7 @@ namespace MyPortfolio.Web.Pages
 
             try
             {
-                var query = _context.PortfolioItems.AsQueryable();
+                var query = _context.PortfolioItems.AsNoTracking();
 
                 if (!string.IsNullOrEmpty(SearchString))
                 {
@@ -90,9 +91,23 @@ namespace MyPortfolio.Web.Pages
 
                 Projects = await query
                     .OrderByDescending(s => s.CreatedDate)
+                    .Select(s => new PortfolioItemDto
+                    {
+                        Id = s.Id,
+                        Title = s.Title,
+                        Description = s.Description,
+                        ImageUrl = s.ImageUrl,
+                        ProjectUrl = s.ProjectUrl,
+                        CreatedDate = s.CreatedDate,
+                        AudioUrl = s.AudioUrl,
+                        VideoUrl = s.VideoUrl,
+                        Artist = s.Artist,
+                        IsFavorite = s.IsFavorite,
+                        PlayCount = s.PlayCount
+                    })
                     .ToListAsync();
 
-                // Chỉ cache khi có dữ liệu
+                // Chỉ cache khi có dữ liệu (Cache DTO nhỏ gọn, không chứa Lyrics)
                 if (Projects.Any())
                 {
                     var options = new DistributedCacheEntryOptions()
@@ -104,7 +119,7 @@ namespace MyPortfolio.Web.Pages
             catch (Exception ex)
             {
                 _logger.LogError(ex, "DB query failed for key: {CacheKey}", cacheKey);
-                Projects = new List<PortfolioItem>();
+                Projects = new List<PortfolioItemDto>();
                 TempData["ErrorMessage"] = "Không thể tải dữ liệu. Vui lòng thử lại sau.";
             }
 
