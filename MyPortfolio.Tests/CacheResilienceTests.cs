@@ -167,5 +167,16 @@ namespace MyPortfolio.Tests
             var isInternal = MyPortfolio.Web.Pages.Admin.DashboardModel.IsInternalOrPrivateIp(ip);
             Assert.Equal(expectedInternal, isInternal);
         }
+
+        [Theory]
+        [InlineData("118.69.182.45", "118.69.182.0")]
+        [InlineData("1.1.1.1", "1.1.1.0")]
+        [InlineData("2001:db8:85a3::8a2e:370:7334", "2001:db8:85a3::")]
+        [InlineData("::ffff:118.69.182.45", "118.69.182.0")]
+        public void DashboardModel_GetAnonymizedSubnetIp_ZeroesOutSubnetBits(string ip, string expectedSubnet)
+        {
+            var anonymized = MyPortfolio.Web.Pages.Admin.DashboardModel.GetAnonymizedSubnetIp(ip);
+            Assert.Equal(expectedSubnet, anonymized);
+        }
     }
 }

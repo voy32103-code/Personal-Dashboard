@@ -279,6 +279,35 @@ namespace MyPortfolio.Web.Pages.Admin
             return ip;
         }
 
+        public static string GetAnonymizedSubnetIp(string? ip)
+        {
+            if (string.IsNullOrWhiteSpace(ip) || ip == "Unknown") return "Unknown";
+            if (!IPAddress.TryParse(ip.Trim(), out var address)) return ip;
+
+            if (address.IsIPv4MappedToIPv6)
+                address = address.MapToIPv4();
+
+            if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+            {
+                var bytes = address.GetAddressBytes();
+                bytes[3] = 0; // Thay thế octet cuối bằng 0 (/24 subnet)
+                return new IPAddress(bytes).ToString();
+            }
+
+            if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+            {
+                var bytes = address.GetAddressBytes();
+                // Giữ lại 48-bit prefix, zero các byte còn lại (/48 subnet)
+                for (int i = 6; i < 16; i++)
+                {
+                    bytes[i] = 0;
+                }
+                return new IPAddress(bytes).ToString();
+            }
+
+            return ip;
+        }
+
         private async Task<string> GetGeoLocationAsync(string ip, CancellationToken cancellationToken = default)
         {
             if (IsInternalOrPrivateIp(ip))
@@ -286,7 +315,9 @@ namespace MyPortfolio.Web.Pages.Admin
                 return "Mạng nội bộ / Localhost";
             }
 
-            var cacheKey = $"geo_ip_{ip.Replace(":", "_")}";
+            // Anonymize IP thành subnet /24 (IPv4) hoặc /48 (IPv6) trước khi gửi ra bên ngoài
+            var anonymizedIp = GetAnonymizedSubnetIp(ip);
+            var cacheKey = $"geo_ip_{anonymizedIp.Replace(":", "_")}";
             var cachedLocation = await _cache.SafeGetStringAsync(cacheKey, _logger);
             if (!string.IsNullOrEmpty(cachedLocation))
             {
@@ -302,7 +333,8 @@ namespace MyPortfolio.Web.Pages.Admin
             {
                 using var client = _httpClientFactory.CreateClient();
                 client.Timeout = TimeSpan.FromSeconds(3);
-                var response = await client.GetAsync($"https://ipwho.is/{ip}", cancellationToken);
+                // Chỉ gửi subnet đã che, bên thứ 3 không bao giờ nhận IP thật của khách
+                var response = await client.GetAsync($"https://ipwho.is/{anonymizedIp}", cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
                     using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
