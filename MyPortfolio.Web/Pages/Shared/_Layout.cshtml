@@ -148,6 +148,26 @@
         let loadedSongId = null;
         let pendingPlay = null;
 
+        const playerEvents = [];
+        function onPlayer(type, handler) {
+            playerEvents.push([type, handler]);
+            audio.addEventListener(type, handler);
+        }
+
+        function useBufferedTrack(next) {
+            const previous = audio;
+            for (const [type, handler] of playerEvents) {
+                previous.removeEventListener(type, handler);
+                next.addEventListener(type, handler);
+            }
+            previous.pause();
+            next.id = previous.id;
+            audio = next;
+            previous.replaceWith(next);
+            previous.removeAttribute("src");
+            previous.load();
+        }
+
         const PREV_THRESHOLD_SECONDS = 3;
 
         // Fix 2: Gộp 2 window.addEventListener("load") thành 1
@@ -211,6 +231,7 @@
         // LOGIC PHÁT NHẠC
         // ==========================================
         function setPlaylist(songs) {
+            window.trackTransition?.cancel();
             const currentId = playlist[currentIndex]?.id;
             playlist = songs.filter(song => song.audioUrl);
             currentIndex = playlist.findIndex(song => song.id === currentId);
@@ -230,7 +251,8 @@
         }
 
         // Chỉ tính lần đầu thực sự phát. Tua, tiếp tục, hoặc nhận lệnh từ phòng không tạo lượt mới.
-        audio.addEventListener('playing', async () => {
+        onPlayer('playing', trackPlaying);
+        async function trackPlaying() {
             const song = pendingPlay;
             if (!song || audio.getAttribute('src') !== song.audioUrl || audio.paused) return;
             pendingPlay = null;
@@ -250,13 +272,15 @@
             } catch (error) {
                 console.warn('Không cập nhật được lượt nghe', error);
             }
-        });
+        }
 
         async function playLocalAudio() {
+            const target = audio;
             try {
-                await audio.play();
+                await target.play();
+                if (audio !== target || target.paused) return;
             } catch (error) {
-                if (error.name !== 'AbortError') {
+                if (target === audio && error.name !== 'AbortError') {
                     updatePlayIcon(false);
                     window.showToast('Không thể tự phát. Hãy bấm nút Play để thử lại.', 'warning');
                 }
@@ -295,7 +319,12 @@
             if (loadedSongId !== song.id || audio.getAttribute('src') !== song.audioUrl || audio.ended) {
                 loadedSongId = song.id;
                 pendingPlay = remote ? null : song;
-                audio.src = song.audioUrl;
+                const next = window.trackTransition?.take(song);
+                if (next) {
+                    useBufferedTrack(next);
+                    // The detached buffer may have started during the final beat.
+                    if (!next.paused && next.currentTime > 0) trackPlaying();
+                } else audio.src = song.audioUrl;
             } else if (!audio.paused) {
                 return;
             }
@@ -339,20 +368,15 @@
 
         function getNextShuffleIndex() {
             if (playlist.length <= 1) return 0;
-            let newIndex;
-            let attempts = 0;
-            do {
-                newIndex = Math.floor(Math.random() * playlist.length);
-                attempts++;
-            } while (newIndex === currentIndex && attempts < 10);
-            return newIndex;
+            const pick = Math.floor(Math.random() * (playlist.length - 1));
+            return pick >= currentIndex ? pick + 1 : pick;
         }
 
         function nextSong() {
             if (playlist.length === 0) return;
-            currentIndex = isShuffle
+            currentIndex = window.trackTransition?.nextIndex() ?? (isShuffle
                 ? getNextShuffleIndex()
-                : (currentIndex + 1) % playlist.length;
+                : (currentIndex + 1) % playlist.length);
             loadSong(playlist[currentIndex]);
         }
 
@@ -370,12 +394,14 @@
         }
 
         function toggleShuffle() {
+            window.trackTransition?.cancel();
             isShuffle = !isShuffle;
             savePreference("shuffleMode", isShuffle);
             shuffleBtn.setAttribute("aria-pressed", String(isShuffle));
         }
 
         function toggleRepeat() {
+            window.trackTransition?.cancel();
             isRepeat = !isRepeat;
             savePreference("repeatMode", isRepeat);
             repeatBtn.setAttribute("aria-pressed", String(isRepeat));
@@ -384,11 +410,11 @@
         // ==========================================
         // SỰ KIỆN AUDIO
         // ==========================================
-        audio.addEventListener("error", function () {
+        onPlayer("error", function () {
             console.error("❌ Audio error: " + (audio.error ? audio.error.message : "Unknown"));
         });
 
-        audio.addEventListener("timeupdate", function () {
+        onPlayer("timeupdate", function () {
             currentTimeLabel.innerText = formatTime(audio.currentTime);
             currentTimeLabel.classList.toggle("nrx-hours", audio.currentTime >= 3600);
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
@@ -404,22 +430,22 @@
             window.dispatchEvent(event);
         });
 
-        audio.addEventListener("loadedmetadata", function () {
+        onPlayer("loadedmetadata", function () {
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
                 durationTimeLabel.innerText = formatTime(audio.duration);
                 durationTimeLabel.classList.toggle("nrx-hours", audio.duration >= 3600);
             }
         });
 
-        audio.addEventListener("durationchange", function () {
+        onPlayer("durationchange", function () {
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
                 durationTimeLabel.innerText = formatTime(audio.duration);
                 durationTimeLabel.classList.toggle("nrx-hours", audio.duration >= 3600);
             }
         });
 
-        audio.addEventListener("ended", function () {
-            if (window.nightParty?.onEnd()) return;
+        onPlayer("ended", function () {
+            if (window.nightParty?.onEnd()) { window.trackTransition?.cancel(); return; }
             if (isRepeat) {
                 audio.currentTime = 0;
                 playLocalAudio();
@@ -447,7 +473,8 @@
             val = parseFloat(val);
             if (isNaN(val)) val = 0.5;
             var finalVol = Math.max(0, Math.min(1, val));
-            audio.volume = finalVol;
+            if (window.trackTransition) window.trackTransition.setVolume(finalVol);
+            else audio.volume = finalVol;
             if (updateSliderElement) {
                 volumeSlider.value = finalVol;
             }
@@ -461,8 +488,9 @@
         }
 
         function toggleMute() {
-            if (audio.volume > 0) {
-                lastVolume = audio.volume;
+            const volume = window.trackTransition?.volume ?? audio.volume;
+            if (volume > 0) {
+                lastVolume = volume;
                 setVolume(0, true);
             } else {
                 setVolume(lastVolume || 0.5, true);
@@ -549,16 +577,17 @@
                     break;
                 case "ArrowUp":
                     e.preventDefault();
-                    setVolume(audio.volume + 0.05);
+                    setVolume((window.trackTransition?.volume ?? audio.volume) + 0.05);
                     break;
                 case "ArrowDown":
                     e.preventDefault();
-                    setVolume(audio.volume - 0.05);
+                    setVolume((window.trackTransition?.volume ?? audio.volume) - 0.05);
                     break;
             }
         });
     </script>
 
+    <script src="~/js/track-transition.js" asp-append-version="true"></script>
     <script src="~/js/night-radio.js" asp-append-version="true"></script>
     <script src="~/js/night-scenes.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

@@ -130,16 +130,16 @@
       window.sendSignalRSeek(audio.currentTime);
     }
   });
-  audio.addEventListener("timeupdate", () => {
+  onPlayer("timeupdate", () => {
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       range.value = (audio.currentTime / audio.duration) * 100;
       paintSeek();
     }
   });
-  audio.addEventListener("play", () => {
+  onPlayer("play", () => {
     document.querySelectorAll("video").forEach((v) => v.pause());
   });
-  audio.addEventListener("error", () => {
+  onPlayer("error", () => {
     updatePlayIcon(false);
     window.showToast(
       "Chưa tải được bài nhạc. Kiểm tra kết nối rồi bấm Play để thử lại.",
@@ -347,7 +347,7 @@ window.renderNightVideo = (target, song) => {
   );
   target.append(media);
 };
-audio.addEventListener("play", () => {
+onPlayer("play", () => {
   document.getElementById("mini-video-dock").close();
   const section = document.getElementById("video-section");
   if (section) {
