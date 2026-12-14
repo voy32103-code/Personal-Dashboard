@@ -1,0 +1,39 @@
+<section class="scene town" data-view="map" hidden>
+    <div class="map-title">
+        <a href="/Room">← Căn phòng</a><h1>Phố đêm</h1>
+    </div>
+    <button class="key" id="new-room">＋ Tạo phòng</button>
+    <p class="notice" id="town-notice" role="status"></p>
+    <div id="places" aria-label="Phòng đang mở"></div>
+    <dialog id="create-room">
+        <form>
+            <h2>Tạo phòng</h2>
+            <label>Tên phòng công khai<input class="field" maxlength="36" required autocomplete="off" /></label>
+            <div class="actions"><button type="button" class="key lilac">Hủy</button><button class="key peach">Tạo phòng</button></div>
+        </form>
+    </dialog>
+</section>
+<section class="scene listening" data-view="listen" hidden>
+    <div class="painting">
+        <div class="party-title">
+            <h1 id="party-title">Nghe chung</h1>
+            <details><summary id="headcount"></summary><div id="members"></div></details>
+        </div>
+        <button id="invite" class="key">＋ Mời bạn</button>
+        <button id="leave" class="key dark">← Rời phòng</button>
+        <button id="hear" class="key peach" hidden>Bật nhạc</button>
+        <dialog id="link-dialog">
+            <form method="dialog"><label>Liên kết mời<input readonly class="field" /></label><button class="key">Đóng</button></form>
+        </dialog>
+    </div>
+    <aside id="conversation">
+        <div class="tabs">
+            <button aria-pressed="true" id="show-chat">Trò chuyện</button>
+            <button aria-pressed="false" id="show-queue">Hàng đợi</button>
+        </div>
+        <p id="network" role="status"></p>
+        <div id="messages" role="log"></div>
+        <form id="send"><input class="field" aria-label="Tin nhắn" required maxlength="280" placeholder="Nhắn gì đó…" autocomplete="off" /><button class="key" aria-label="Gửi">▶</button></form>
+        <div id="shared-queue" hidden></div>
+    </aside>
+</section>

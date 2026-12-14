@@ -1,0 +1,95 @@
+@page "/Room/{panel?}/{roomId?}"
+@model MyPortfolio.Web.Pages.Room.IndexModel
+@{
+    ViewData["Title"] = "Căn phòng";
+    var projects = Model.Items.Where(i => string.IsNullOrWhiteSpace(i.AudioUrl) || !string.IsNullOrWhiteSpace(i.ProjectUrl)).ToList();
+    var spots = new[] {
+        ("computer", "Xem dự án", "/Room/computer"), ("cat", "Mochi", "/Room/mochi"),
+        ("lamp", "Đổi đèn", "/Room/decor"), ("window", "Phố đêm", "/Room/map"),
+        ("notes", "Tập trung", "/Room/focus"), ("cup", "Pomodoro", "/Room/focus"),
+        ("mail", "Gửi lời nhắn", "/Contact"), ("tapes", "Kệ băng", "/?Mode=library")
+    };
+}
+<div class="studio-room" data-scope="@Model.Scope" data-panel="home">
+    <section class="scene study" aria-label="Căn phòng" data-view="home decor">
+        <div class="painting">
+            <div class="study-art">
+                <div class="rain"></div><div class="plant"></div><div class="chair"></div>
+                <div class="glow"></div><div class="lamp-art"></div>
+                <div class="hotspots">
+                @foreach (var (key, label, href) in spots) {
+                    <a class="spot spot-@key" href="@href"><span>@label</span></a>
+                }
+                <button class="spot spot-radio" data-open-radio><span>Mở radio</span></button>
+                </div>
+            </div>
+            <div class="room-clock"><span aria-hidden="true">☾</span> <time></time><img src="~/night-radio/room/rain.webp" alt="Mưa trong phòng" /></div>
+            <a class="key decorate" href="/Room/decor">✦ Trang trí</a>
+        </div>
+        <aside id="decor" class="board" hidden>
+            <h1>Trang trí <a href="/Room" aria-label="Đóng trang trí">×</a></h1>
+            <div class="tabs"><button data-kind="lamp">Đèn</button><button data-kind="plant">Cây xanh</button><button data-kind="chair">Nội thất</button></div>
+            <div class="samples"></div>
+            <h2 id="selection"></h2>
+            <div class="tones">Ánh sáng
+                <button aria-label="Đào" data-tone="0"></button>
+                <button aria-label="Hoàng hôn" data-tone="1"></button>
+                <button aria-label="Trăng tím" data-tone="2"></button>
+            </div>
+            <div class="actions"><a class="key lilac" href="/Room">Hủy</a><button class="key peach" id="save-room">Lưu thay đổi</button></div>
+        </aside>
+    </section>
+    <section class="scene mochi" data-view="mochi" hidden>
+        <a class="key dark back" href="/Room">← Căn phòng</a>
+        <div class="painting"></div>
+        <aside class="board">
+            <h1>Mochi <span class="pink">♥ ♥ ♥</span></h1>
+            <p id="mood" role="status"></p>
+            @foreach(var label in new[]{"No bụng","Năng lượng","Thân thiết"}) {
+                <label class="meter">@label <span><meter min="0" max="10"></meter><output></output></span></label>
+            }
+            <div class="actions">
+                @{var actions = new[] {"Cho ăn", "Vuốt ve", "Chơi"};}
+                @for(int i=0;i<actions.Length;i++){
+                    <button class="key" data-care="@i"><img src="/night-radio/room/care-@(i).webp" alt="" />@actions[i]</button>
+                }
+            </div>
+        </aside>
+    </section>
+    <section class="scene computer" data-view="computer" hidden>
+        <a class="key dark back" href="/Room" aria-label="Căn phòng">←</a>
+        <div class="screen">
+            <h1><i class="folder"></i>Dự án của Yên <a href="/Room" aria-label="Tắt máy">×</a></h1>
+            <div class="files">
+                <nav aria-label="Thư mục">
+                @if(projects.Count==0){<p>Chưa có dự án.</p><a class="key" href="/">Khám phá</a>}
+                @foreach(var item in projects){
+                    <a href="/Room/computer?id=@item.Id" data-file="@item.Id"><i class="folder"></i>@item.Title</a>
+                }
+                </nav>
+                @foreach(var item in projects){
+                    var cover = string.IsNullOrWhiteSpace(item.ImageUrl) || item.ImageUrl == "/night-radio/cover.svg" ? "/night-radio/room/project.webp" : item.ImageUrl;
+                    <article data-project="@item.Id" hidden>
+                        <a class="folders" href="/Room/computer">← Thư mục</a>
+                        <img src="@cover" data-fallback="/night-radio/room/project.webp" loading="lazy" alt="Ảnh minh họa @item.Title" />
+                        <div><h2>@item.Title</h2><p>@item.Description</p>
+                            <div class="actions"><a class="key peach" href="/Portfolio/Details/@item.Id">Chi tiết ↗</a>
+                            @if(MyPortfolio.Web.Pages.Room.IndexModel.IsExternal(item.ProjectUrl)){
+                                <a class="key" href="@item.ProjectUrl" target="_blank" rel="noopener noreferrer">Dự án ↗</a>
+                            }</div>
+                        </div>
+                    </article>
+                }
+            </div>
+            <div class="status">● &nbsp; @projects.Count dự án</div>
+        </div>
+    </section>
+    <partial name="_Focus" />
+    <partial name="_Listening" />
+</div>
+@section Scripts {
+    <script id="room-tracks" type="application/json">@Json.Serialize(Model.Items.Where(t => !string.IsNullOrWhiteSpace(t.AudioUrl)).Select(t => new {t.Id,t.Title,t.AudioUrl,t.VideoUrl,t.ImageUrl,t.Artist,t.IsFavorite}))</script>
+    <script src="~/night-radio/room/room.js" asp-append-version="true" defer></script>
+    <script src="~/night-radio/room/focus.js" asp-append-version="true" defer></script>
+    <script src="~/night-radio/room/listening.js" asp-append-version="true" defer></script>
+}

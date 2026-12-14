@@ -1,0 +1,28 @@
+<section class="scene focus-space" data-view="focus" hidden>
+    <a href="/Room" class="key back dark" aria-label="Căn phòng">←</a>
+    <div class="painting">
+        <div class="countdown">
+            <div id="phase">TẬP TRUNG</div>
+            <div id="remaining" role="timer">25:00</div>
+            <div id="sessions" role="status"></div>
+        </div>
+        <div class="timer-keys">
+            <button id="run-timer" class="key peach">Bắt đầu</button>
+            <button id="reset-timer" class="key" aria-label="Đặt lại">↻</button>
+        </div>
+    </div>
+    <aside class="board">
+        <h1>Việc hôm nay</h1>
+        <ul id="tasks"></ul>
+        <form id="new-task">
+            <input required maxlength="140" aria-label="Tên việc" placeholder="Thêm việc" autocomplete="off" />
+            <button aria-label="Thêm việc">＋</button>
+        </form>
+        <h2>Âm thanh nền</h2>
+        @foreach(var (key,name) in new[]{("rain","Mưa"),("keyboard","Bàn phím"),("fire","Lò sưởi")}){
+            <label class="sound"><img src="/night-radio/room/@(key).webp" alt="" />
+                <span>@name<input type="range" min="0" max="100" value="0" data-sound="@key" /></span>
+            </label>
+        }
+    </aside>
+</section>

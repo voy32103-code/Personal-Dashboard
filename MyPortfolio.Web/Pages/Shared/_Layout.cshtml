@@ -2,6 +2,7 @@
 @{
     var owner = (await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded;
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var inRoom = currentPage == "/Room/Index";
     var library = Context.Request.Query["Mode"] == "library";
 }
 <!DOCTYPE html>
@@ -22,6 +23,7 @@
 
 <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/night-radio/match/night-match.css" asp-append-version="true" />
+@if (inRoom) { <link rel="stylesheet" href="~/night-radio/room/room.css" asp-append-version="true" /> }
 <link rel="manifest" href="~/manifest.json" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js" defer></script>
 </head>
@@ -64,11 +66,11 @@
  </div>
  <button class="nr-menu" type="button" aria-label="Điều hướng" aria-expanded="false" aria-controls="site-nav">☰</button>
  <nav id="site-nav" aria-label="Điều hướng chính">
- @foreach (var entry in new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", currentPage == "/Index" && library), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
+ @foreach (var entry in inRoom ? new[] { ("/Room", "Căn phòng", true), ("/Room/focus", "Tập trung", false), ("/Room/map", "Nghe chung", false), ("/Profile", "Hồ sơ", false), ("/", "Khám phá", false) } : new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", currentPage == "/Index" && library), ("/Room", "Căn phòng", false), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
  {
  <a href="@entry.Item1" aria-current="@(entry.Item3 ? "page" : null)">@entry.Item2</a>
  }
- @if (User.Identity?.IsAuthenticated != true) { <a class="btn btn-secondary" href="/Login">Đăng nhập</a> } else {
+ @if (User.Identity?.IsAuthenticated != true) { <a class="btn btn-secondary" href="@(inRoom ? "/Login?returnUrl=/Room" : "/Login")">Đăng nhập</a> } else {
             <details class="nr-account"><summary>@(owner ? "Quản trị" : "Tài khoản")</summary>
  <div class="nr-account-menu">
  @if (owner) { <a href="/Admin/Dashboard">Bàn điều khiển</a><a href="/Admin/Inbox">Hộp thư</a><a href="/Portfolio/Create">Thêm nội dung</a> }
@@ -202,103 +204,9 @@
         function toggleShortcutsModal() { const modal=document.getElementById('shortcuts-modal'); if(modal.open) modal.close(); else modal.showModal(); }
 
         // ==========================================
-        // SIGNALR SETUP
-        // ==========================================
-        var connection = window.signalR && new window.signalR.HubConnectionBuilder()
-            .withUrl("/musicHub")
-            .withAutomaticReconnect()
-            .build();
+        // Chỉ trang phòng đăng ký đồng bộ sau khi người nghe chọn tham gia.
+        window.sendSignalRSeek = () => window.nightParty?.seek();
 
-        connection?.onreconnected(() => connection.invoke("JoinRoom", "default").catch(console.error));
-        connection?.onclose(async () => {
-            console.warn("❌ Connection lost, retrying...");
-            setTimeout(() => startConnection(), 5000);
-        });
-
-        async function startConnection() {
-            try {
-                await connection.start();
-                console.log("✅ Đã kết nối vào phòng nhạc!");
-                await connection.invoke("JoinRoom", "default");
-            } catch (err) {
-                console.error(err);
-                setTimeout(() => startConnection(), 5000);
-            }
-        }
-
-        connection?.on("ReceiveMusicAction", function (action, url, time, videoUrl) {
-            if (action === "play") {
-                if (audio.getAttribute('src') !== url && audio.src !== url) {
-                    pendingPlay = null;
-                    loadedSongId = null;
-                    audio.src = url;
-                    currentIndex = playlist.findIndex(song => new URL(song.audioUrl, location.origin).href === new URL(url, location.origin).href);
-                    if (currentIndex < 0) {
-                        playlist.push({id:0, title:'Nhạc từ phòng chung', artist:'Đang đồng bộ', audioUrl:url, imageUrl:'/night-radio/cover.svg', videoUrl});
-                        currentIndex=playlist.length-1;
-                    }
-                    const remoteSong=playlist[currentIndex];
-                    if(videoUrl) remoteSong.videoUrl=videoUrl;
-                    document.getElementById('current-title').textContent=remoteSong.title;
-                    document.getElementById('current-desc').textContent=remoteSong.artist || '';
-                    document.getElementById('current-img').src=remoteSong.imageUrl || '/night-radio/cover.svg';
-                }
-                if (Math.abs(audio.currentTime - time) > 1) audio.currentTime = time;
-
-                var playPromise = audio.play();
-                if (playPromise !== undefined) {
-                    playPromise
-                        .then(() => updatePlayIcon(true))
-                        .catch(error => console.log("Tự động phát bị chặn: " + error));
-                }
-            } else if (action === "pause") {
-                audio.pause();
-                updatePlayIcon(false);
-            }
-        });
-
-        if (connection) startConnection();
-
-        // ==========================================
-        // THROTTLE (JS THUẦN) - Giới hạn tần suất gọi SignalR khi Seek (200ms)
-        // ==========================================
-        function throttle(func, wait) {
-            let timeout = null;
-            let previous = 0;
-            return function (...args) {
-                const now = Date.now();
-                const remaining = wait - (now - previous);
-                if (remaining <= 0 || remaining > wait) {
-                    if (timeout) {
-                        clearTimeout(timeout);
-                        timeout = null;
-                    }
-                    previous = now;
-                    func.apply(this, args);
-                } else if (!timeout) {
-                    timeout = setTimeout(() => {
-                        previous = Date.now();
-                        timeout = null;
-                        func.apply(this, args);
-                    }, remaining);
-                }
-            };
-        }
-
-        // Throttle SignalR seek 200ms để tránh flood socket khi user bấm/kéo tua liên tục
-        var throttledSignalRSeek = throttle(function (time, audioSrc, videoUrl) {
-            if (connection && connection.state === signalR.HubConnectionState.Connected) {
-                connection.invoke("SendMusicAction", "play", audioSrc, time, videoUrl);
-            }
-        }, 200);
-
-        window.sendSignalRSeek = function (time) {
-            if (!audio || !audio.src) return;
-            var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
-            throttledSignalRSeek(time, audio.src, currentVideo);
-        };
-
-        // ==========================================
         // LOGIC PHÁT NHẠC
         // ==========================================
         function setPlaylist(songs) {
@@ -354,13 +262,10 @@
                 return;
             }
             updatePlayIcon(true);
-            if (connection && connection.state === signalR.HubConnectionState.Connected) {
-                connection.invoke("SendMusicAction", "play", audio.src, audio.currentTime,
-                    playlist[currentIndex]?.videoUrl || "").catch(console.error);
-            }
+            window.nightParty?.publish();
         }
 
-        function loadSong(song) {
+        function loadSong(song, remote = false) {
             if (!song || !song.audioUrl) return;
 
             document.getElementById("current-title").innerText = song.title;
@@ -388,28 +293,25 @@
 
             if (loadedSongId !== song.id || audio.getAttribute('src') !== song.audioUrl || audio.ended) {
                 loadedSongId = song.id;
-                pendingPlay = song;
+                pendingPlay = remote ? null : song;
                 audio.src = song.audioUrl;
             } else if (!audio.paused) {
                 return;
             }
-            playLocalAudio();
+            if (!remote) playLocalAudio();
         }
 
         // ==========================================
         // NÚT ĐIỀU KHIỂN
         // ==========================================
         function togglePlay() {
-            if (!audio.src) return;
-            var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
+            if (!audio.src) return window.startRoomTrack?.();
             if (audio.paused) {
                 playLocalAudio();
             } else {
                 audio.pause();
                 updatePlayIcon(false);
-                if (connection && connection.state === signalR.HubConnectionState.Connected) {
-                    connection.invoke("SendMusicAction", "pause", audio.src, audio.currentTime, currentVideo);
-                }
+                window.nightParty?.publish();
             }
         }
 
@@ -516,15 +418,10 @@
         });
 
         audio.addEventListener("ended", function () {
+            if (window.nightParty?.onEnd()) return;
             if (isRepeat) {
                 audio.currentTime = 0;
-                var playPromise = audio.play();
-                if (playPromise) {
-                    playPromise.catch(err => {
-                        console.error("Failed to replay: " + err);
-                        nextSong();
-                    });
-                }
+                playLocalAudio();
             } else {
                 nextSong();
             }
@@ -538,8 +435,7 @@
                 var newTime = percent * audio.duration;
                 audio.currentTime = newTime;
 
-                var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
-                throttledSignalRSeek(newTime, audio.src, currentVideo);
+                window.sendSignalRSeek(newTime);
             }
         });
 
@@ -634,7 +530,7 @@
             switch (e.code) {
                 case "Space":
                     e.preventDefault();
-                    if (!audio.src) return;
+                    if (!audio.src && !window.startRoomTrack) return;
                     togglePlay();
                     break;
                 case "ArrowRight":

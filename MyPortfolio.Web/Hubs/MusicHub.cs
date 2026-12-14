@@ -1,85 +1,87 @@
-using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using MyPortfolio.Infrastructure.Data;
 
-namespace MyPortfolio.Web.Hubs
+namespace MyPortfolio.Web.Hubs;
+
+public class MusicHub(ListeningRooms rooms, ApplicationDbContext db) : Hub
 {
-    public class PlaybackState
+    private string CallerId => Context.ConnectionId;
+
+    public Place[] ListRooms() => rooms.List();
+
+    public Task<ListeningState> CreateRoom(string name) => Enter(rooms.Enter(CallerId, null, name));
+    public Task<ListeningState> JoinRoom(string roomName) => Enter(rooms.Enter(CallerId, roomName));
+
+    private async Task<ListeningState> Enter(ListeningState state)
     {
-        public string Action { get; set; } = "pause";
-        public string AudioUrl { get; set; } = string.Empty;
-        public string? VideoUrl { get; set; }
-        public double CurrentTime { get; set; }
-        public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
+        try
+        {
+            await Groups.AddToGroupAsync(CallerId, state.Id);
+            await Clients.Group(state.Id).SendAsync("RoomState", state);
+            return state;
+        }
+        catch
+        {
+            rooms.Exit(CallerId, state.Id);
+            throw;
+        }
     }
 
-    public class MusicHub : Hub
+    public async Task LeaveRoom(string roomName)
     {
-        private static readonly ConcurrentDictionary<string, PlaybackState> RoomStates = new();
-        private readonly ILogger<MusicHub> _logger;
+        if (rooms.Current(CallerId) != roomName) throw new HubException("Sai phòng.");
+        await Groups.RemoveFromGroupAsync(CallerId, roomName);
+        var remaining = rooms.Exit(CallerId, roomName);
+        if (remaining != null) await Clients.Group(remaining.Id).SendAsync("RoomState", remaining);
+    }
 
-        public MusicHub(ILogger<MusicHub> logger)
-        {
-            _logger = logger;
-        }
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        var remaining = rooms.Exit(CallerId);
+        if (remaining != null) await Clients.Group(remaining.Id).SendAsync("RoomState", remaining);
+        await base.OnDisconnectedAsync(exception);
+    }
 
-        /// <summary>
-        /// Gửi lệnh phát nhạc toàn cục (Default fallback cho client cũ)
-        /// </summary>
-        public async Task SendMusicAction(string action, string audioUrl, double currentTime, string? videoUrl = null)
-        {
-            await SendRoomMusicAction("default", action, audioUrl, currentTime, videoUrl);
-        }
+    public Task Chat(string roomName, string text)
+    {
+        var state = rooms.Chat(CallerId, roomName, text);
+        return Clients.Group(state.Id).SendAsync("RoomState", state);
+    }
 
-        /// <summary>
-        /// Tham gia vào phòng nghe nhạc riêng biệt (Session-based listening party)
-        /// </summary>
-        public async Task JoinRoom(string roomName)
-        {
-            if (string.IsNullOrWhiteSpace(roomName)) roomName = "default";
-            await Groups.AddToGroupAsync(Context.ConnectionId, roomName);
+    public async Task PlayQueue(string roomName, int track, int[] queue, bool playing, double position)
+    {
+        if (rooms.Current(CallerId) != roomName || queue is not { Length: > 0 and <= 500 }
+            || !queue.Contains(track) || !double.IsFinite(position) || position is < 0 or > 86400)
+            throw new HubException("Lệnh phát không hợp lệ.");
 
-            // Gửi trạng thái hiện tại của phòng cho người vừa tham gia
-            if (RoomStates.TryGetValue(roomName, out var state) && state.Action == "play")
-            {
-                // Tính toán thời gian thực tế đã trôi qua kể từ lần cập nhật cuối
-                var elapsed = (DateTime.UtcNow - state.LastUpdated).TotalSeconds;
-                var estimatedTime = state.CurrentTime + elapsed;
+        var songs = await db.PortfolioItems.AsNoTracking()
+            .Where(x => queue.Contains(x.Id) && !string.IsNullOrWhiteSpace(x.AudioUrl))
+            .Select(x => new { x.Id, x.AudioUrl, x.VideoUrl })
+            .ToListAsync(Context.ConnectionAborted);
+        if (songs.Count != queue.Length) throw new HubException("Hàng đợi có bài không hợp lệ.");
 
-                await Clients.Caller.SendAsync("ReceiveMusicAction", state.Action, state.AudioUrl, estimatedTime, state.VideoUrl);
-            }
+        var state = rooms.Change(CallerId, roomName, track, queue, playing, position);
+        await Clients.Group(roomName).SendAsync("RoomState", state);
+        var song = songs.Single(s => s.Id == track);
+        await Clients.OthersInGroup(roomName).SendAsync("ReceiveMusicAction",
+            playing ? "play" : "pause", song.AudioUrl, position, song.VideoUrl);
+    }
 
-            _logger.LogInformation("Connection {ConnectionId} joined room {Room}", Context.ConnectionId, roomName);
-        }
+    // Older clients must also join explicitly. Never relay client-supplied media URLs.
+    public Task SendMusicAction(string action, string audioUrl, double currentTime, string? videoUrl = null)
+        => SendRoomMusicAction(rooms.Current(CallerId), action, audioUrl, currentTime, videoUrl);
 
-        /// <summary>
-        /// Rời khỏi phòng nghe nhạc
-        /// </summary>
-        public async Task LeaveRoom(string roomName)
-        {
-            if (string.IsNullOrWhiteSpace(roomName)) roomName = "default";
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomName);
-            _logger.LogInformation("Connection {ConnectionId} left room {Room}", Context.ConnectionId, roomName);
-        }
-
-        /// <summary>
-        /// Phát lệnh điều khiển âm nhạc / video trong phạm vi một phòng (Room)
-        /// </summary>
-        public async Task SendRoomMusicAction(string roomName, string action, string audioUrl, double currentTime, string? videoUrl = null)
-        {
-            if (string.IsNullOrWhiteSpace(roomName)) roomName = "default";
-
-            // Cập nhật trạng thái phòng
-            RoomStates[roomName] = new PlaybackState
-            {
-                Action = action,
-                AudioUrl = audioUrl,
-                VideoUrl = videoUrl,
-                CurrentTime = currentTime,
-                LastUpdated = DateTime.UtcNow
-            };
-
-            // Chỉ phát sóng tới các client khác trong cùng phòng
-            await Clients.OthersInGroup(roomName).SendAsync("ReceiveMusicAction", action, audioUrl, currentTime, videoUrl);
-        }
+    public async Task SendRoomMusicAction(string roomName, string action, string audioUrl,
+        double currentTime, string? videoUrl = null)
+    {
+        if (rooms.Current(CallerId) != roomName || action is not ("play" or "pause"))
+            throw new HubException("Lệnh không hợp lệ.");
+        if (Uri.TryCreate(audioUrl, UriKind.Absolute, out var uri)
+            && uri.Authority == Context.GetHttpContext()?.Request.Host.Value)
+            audioUrl = uri.PathAndQuery;
+        var id = await db.PortfolioItems.Where(s => s.AudioUrl == audioUrl)
+            .Select(s => s.Id).FirstOrDefaultAsync(Context.ConnectionAborted);
+        await PlayQueue(roomName, id, [id], action == "play", currentTime);
     }
 }

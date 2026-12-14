@@ -32,6 +32,10 @@
     const open = document.body.classList.toggle("nav-open");
     menu.setAttribute("aria-expanded", String(open));
   });
+  document.querySelector("[data-collapse]")?.addEventListener("click", () => {
+    if (deck.classList.contains("nrx-tray")) deck.querySelector(".nrx-more").click();
+    else closeRadio();
+  });
   let radioTrigger;
   const deck = document.querySelector(".player-bar");
   function closeRadio() {
@@ -56,10 +60,6 @@
       document
         .querySelectorAll("[data-open-radio]")
         .forEach((b) => b.setAttribute("aria-expanded", "true"));
-      document.querySelector("[data-collapse]").addEventListener("click", () => {
-        if (deck.classList.contains("nrx-tray")) deck.querySelector(".nrx-more").click();
-        else closeRadio();
-      });
       document.querySelector("[data-close-radio]").focus();
       renderQueue();
     }),

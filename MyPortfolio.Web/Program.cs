@@ -58,6 +58,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(optio
 
 // 1.4. Đăng ký SignalR, Razor Pages, Web API & Swagger
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<ListeningRooms>();
 builder.Services.AddRazorPages();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
