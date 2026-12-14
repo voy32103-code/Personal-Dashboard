@@ -1,0 +1,61 @@
+@page
+@model MyPortfolio.Web.Pages.Portfolio.ImportModel
+@using MyPortfolio.Web.Infrastructure
+@{ ViewData["Title"] = "Nạp nhạc"; }
+<div class="tape-import">
+    <header class="mast mast-import">
+        <a class="nr-back" asp-page="/Admin/Dashboard">← Quản trị</a>
+        <h1>Nạp nhạc</h1>
+        <p>Mỗi tệp sẽ tạo một bài hát mới.</p>
+    </header>
+    <form method="post" id="music-import" enctype="multipart/form-data" data-limit="@AudioFiles.MaxMb">
+        <section class="intake" aria-labelledby="intake-title">
+            <img src="~/night-radio/art/am-thanh.png" alt="" />
+            <div>
+                <h2 id="intake-title">Thả nhạc hoặc thư mục vào đây</h2>
+                <p>FLAC · MP3 · M4A · AAC · WAV · OGG</p>
+                <small>Tối đa @AudioFiles.MaxMb MB mỗi tệp · Đọc cả thư mục con</small>
+            </div>
+            <div class="pickers">
+                <input id="songs" type="file" multiple accept="@AudioFiles.Accept" hidden />
+                <input id="folder" type="file" multiple webkitdirectory hidden />
+                <button type="button" class="btn" data-pick="songs">Chọn tệp</button>
+                <button type="button" class="btn btn-secondary" data-pick="folder">Chọn thư mục</button>
+            </div>
+        </section>
+        <div class="batch-head">
+            <div><h2>Danh sách nạp</h2><p id="batch-status" role="status">Chưa chọn tệp</p></div>
+            <button type="button" class="btn-control" id="clear-batch" hidden>Dọn danh sách</button>
+            <button type="button" class="btn lavender" id="retry-batch" hidden>Thử lại các lỗi</button>
+            <button type="submit" class="btn" id="upload-batch" disabled>Nạp nhạc</button>
+        </div>
+        <p class="batch-note" id="import-note">Kiểm tra tên, nghệ sĩ và album trước khi nạp. Bài hát sẽ hiện công khai sau khi lưu.</p>
+        <ol id="batch-list" aria-label="Các tệp đã chọn"></ol>
+        <noscript>Hãy bật JavaScript để chọn nhiều tệp hoặc thư mục.</noscript>
+    </form>
+    <template id="import-row">
+        <li class="tape-row">
+            <img class="tape-cover" src="~/night-radio/art/bang-logo.png" loading="lazy" alt="" />
+            <div class="tape-copy">
+                <small class="file-name"></small>
+                <div class="tag-grid">
+                    <label>Tên bài<input data-field="title" maxlength="200" /></label>
+                    <label>Nghệ sĩ<input data-field="artist" maxlength="300" /></label>
+                    <label>Album<input data-field="album" maxlength="300" /></label>
+                </div>
+            </div>
+            <div class="tape-state">
+                <span class="file-status"></span>
+                <progress max="100" aria-label="Tiến trình" hidden></progress>
+                <button type="button" class="btn btn-secondary again" hidden>Thử lại</button>
+                <a class="view-track" hidden>Mở bài hát ↗</a>
+            </div>
+            <button type="button" class="btn-control discard" aria-label="Bỏ khỏi danh sách">×</button>
+        </li>
+    </template>
+</div>
+@section Scripts {
+    <script src="~/lib/music-metadata/tags.min.js" asp-append-version="true"></script>
+    <script src="~/js/music-tags.js" asp-append-version="true"></script>
+    <script src="~/js/music-import.js" asp-append-version="true"></script>
+}

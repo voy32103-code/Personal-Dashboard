@@ -15,6 +15,7 @@
         <h1>@item.Title</h1>
         <div class="track-details">
             @if(!string.IsNullOrWhiteSpace(item.Artist)){<strong>@item.Artist</strong>}
+            @if(!string.IsNullOrWhiteSpace(item.Album)){<span class="track-album">@item.Album</span>}
             @if(hasAudio){<span><span id="details-play-count" data-id="@item.Id">@item.PlayCount</span> lượt nghe</span>}
             else {<span>@item.CreatedDate.ToString("yyyy")</span>}
             @if(owner) {
@@ -35,7 +36,10 @@
                 <button type="button" id="nr-follow" class="btn btn-secondary" hidden>Theo dòng đang phát</button>
                 <div class="nr-lyrics"><div id="lyrics-display"></div></div>
             </section>
-            <p class="track-description">@item.Description</p>
+            @if(string.IsNullOrEmpty(item.Album) || item.Description != item.Album)
+            {
+                <p class="track-description">@item.Description</p>
+            }
         }
     </div>
 </section>

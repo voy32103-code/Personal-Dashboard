@@ -1,0 +1,125 @@
+/* Night Radio · music library */
+.nr .track-album { max-width: 100%; overflow-wrap: anywhere; }
+.nr .track-album::before { content: "♫ "; color: var(--nr-mint); }
+.nr .import-links, .nr .record-meta, .nr .batch-head, .tape-import .pickers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nr .record-meta input { flex: 1; min-width: 0; }
+.nr .studio .record-meta label { padding-top: 0; }
+.nr .studio .dropbox output { max-width: 100%; overflow-wrap: anywhere; }
+.nr .studio .mast-editor { position: relative; }
+.nr .studio .import-link { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.nr .studio .import-link:hover { transform: translateY(calc(-50% - 2px)); }
+.nr .nr-account-menu { max-height: calc(100dvh - var(--nr-player) - 72px); overflow: auto; }
+.nr .tape-import { max-width: 1320px; margin-inline: auto; padding-bottom: 20px; }
+.nr .tape-import [hidden] { display: none !important; }
+.nr .mast-import {
+  --scene: url(/night-radio/art/ke-bang.png);
+  min-height: clamp(108px, 18dvh, 206px);
+  padding-block: .6em;
+}
+.nr .mast-import h1 { font-size: clamp(28px, 4vw, 50px); }
+.nr .mast-import .nr-back { min-height: 36px; }
+.nr .mast-import p, .nr .tape-import small, .nr .batch-note { color: var(--nr-muted); }
+.nr .tape-import .intake {
+  padding: clamp(14px, 2vw, 32px);
+  display: grid;
+  grid-template-columns: clamp(84px, 12vw, 170px) minmax(0, 1fr) auto;
+  gap: 2vw;
+  align-items: center;
+  border: 2px dashed var(--nr-border);
+  border-radius: 12px;
+  background: linear-gradient(120deg,#ffbac51c,transparent),var(--nr-surface);
+  transition: background-color .2s, border-color .2s;
+}
+.nr .tape-import .intake.over { border-color: var(--nr-mint); background-color: var(--nr-raised); }
+.intake img { width: 100%; max-height: 130px; object-fit: contain; image-rendering: pixelated; }
+.nr .tape-import h2 { font-size: clamp(20px, 2.1vw, 32px); line-height: 1.4; }
+.nr .tape-import .intake p { color: var(--nr-mint); margin: 6px 0; font-weight: 600; }
+.nr .tape-import button { cursor: pointer; }
+.nr .tape-import button:disabled { opacity: .58; cursor: default; transform: none; }
+.nr .tape-import .btn { font-size: clamp(16px, 1.45vw, 21px); min-height: 44px; white-space: nowrap; }
+.nr .batch-head { padding: 1em 0 .75em; flex-wrap: wrap; border-bottom: 2px solid var(--nr-line); }
+.nr .batch-head > div { margin-right: auto; }
+.nr #batch-status, .nr .view-track { color: var(--nr-mint); }
+.nr #batch-status { font-size: .94em; }
+.nr .batch-note { margin: .7em 0; font-size: .9em; }
+.nr #batch-list { display: grid; gap: 12px; list-style: none; padding: 0; }
+.nr .tape-row {
+  display: grid;
+  grid-template-columns: clamp(60px, 7vw, 96px) minmax(0, 1fr) minmax(135px, 18%) 44px;
+  align-items: center;
+  gap: 16px;
+  border: 2px solid var(--nr-line);
+  background: var(--nr-surface);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: inset 0 2px #fff1, 0 3px #150b24;
+  overflow-wrap: anywhere;
+}
+.nr .tape-cover { width: 100%; aspect-ratio: 1; object-fit: contain; background: #29112d; border-radius: 6px; }
+.nr .tape-copy { min-width: 0; }
+.nr .tag-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; margin-top: 6px; }
+.nr .tag-grid label { min-width: 0; color: var(--nr-mint); font-size: 15px; }
+.nr .tag-grid input { display: block; width: 100%; min-height: 40px; margin-top: 3px; font-size: 16px; padding: 6px 10px; }
+.nr .tape-state { display: grid; min-width: 0; gap: 8px; font-size: 16px; }
+.nr .tape-state .btn { padding-inline: .65em; }
+.nr .tape-state progress { width: 100%; height: 18px; accent-color: var(--nr-mint); }
+.nr .tape-row[data-state=done] { border-color: var(--nr-mint); }
+.nr .tape-row:is([data-state=invalid],[data-state=unreadable],[data-state=error]) { border-color: var(--nr-peach); }
+.nr .tape-row:is([data-state=invalid],[data-state=unreadable],[data-state=error],[data-state=similar]) .file-status {
+  color: var(--nr-peach);
+}
+.nr .has-tracks .batch-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--nr-bg);
+  padding-inline: 4px;
+}
+.nr .tape-row { scroll-margin-top: 98px; }
+.nr .tape-import .discard { font-size: 24px; }
+@media (max-width: 1100px) {
+  .nr .tape-import .pickers { flex-direction: column; align-items: stretch; }
+  .nr .tape-row { gap: 10px; padding: 10px; }
+  .nr .tag-grid { gap: 6px; }
+}
+@media (max-width: 880px) {
+  .nr .tape-import .intake { grid-template-columns: 80px minmax(0,1fr); gap: 12px; }
+  .nr .tape-import .pickers { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .nr .tape-import .pickers button { flex: auto; }
+  .nr .tape-row { grid-template-columns: 64px minmax(0,1fr) 44px; }
+  .nr .tape-copy { grid-column: 1 / -1; grid-row: 2; }
+  .nr .tape-state { grid-column: 2; }
+  .nr .tape-row .discard { grid-column: 3; }
+  .nr .import-links { gap: 6px; }
+}
+@media (max-width: 767px) {
+  .nr .tape-import .mast-import { padding: 6px 16px 84px; min-height: 168px; }
+  .nr .tape-import .mast-import:before { height: 82px; top: auto; bottom: 0; }
+  .nr .tape-import .mast-import p { display: none; }
+  .nr #music-import { margin: 0 12px; }
+  .nr .tag-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .nr .tag-grid label:first-child { grid-column: 1 / -1; }
+  .nr .batch-head { gap: 6px; }
+  .nr .has-tracks .batch-head { position: static; }
+  .nr .tape-row { scroll-margin-top: 8px; }
+  .nr .batch-head > div { width: 100%; }
+  .nr .batch-head button { flex: auto; }
+  .nr .tape-import .intake { grid-template-columns: 52px minmax(0,1fr); }
+  .nr .tape-import .intake p, .nr .tape-import .intake small { font-size: 14px; }
+  .nr .import-links { flex-direction: column; align-items: stretch; }
+  .nr .import-links .btn, .nr .studio .import-link { font-size: 15px; padding-inline: 10px; min-height: 40px; }
+  .nr .studio .import-link { right: 12px; }
+  .nr .record-meta { display: grid; gap: 5px; }
+}
+@media (min-width: 881px) and (max-height: 540px) {
+  .nr .mast-import { min-height: 80px; padding-block: 4px; }
+  .nr .mast-import p { display: none; }
+  .nr .tape-import .intake { padding: 8px; }
+  .nr .tape-import .pickers { flex-direction: row; }
+  .nr .tape-import .intake img { max-height: 80px; }
+  .nr .batch-head { padding-block: 8px; }
+}

@@ -35,6 +35,11 @@ namespace MyPortfolio.Infrastructure.Data
                 .HasDatabaseName("IX_DownloadLogs_DownloadedAt");
 
 
+            builder.Entity<PortfolioItem>().Property(p => p.Album).HasMaxLength(300);
+            builder.Entity<PortfolioItem>().Property(p => p.AudioSha256).HasMaxLength(64);
+            // Existing tracks and non-audio projects have no fingerprint.
+            builder.Entity<PortfolioItem>().HasIndex(p => p.AudioSha256).IsUnique();
+
             // Column constraints
             builder.Entity<PortfolioItem>()
                 .Property(p => p.Title).HasMaxLength(200).IsRequired();

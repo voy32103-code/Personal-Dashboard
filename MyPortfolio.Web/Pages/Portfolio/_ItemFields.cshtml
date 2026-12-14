@@ -13,7 +13,7 @@
         <label asp-for="Title">Tiêu đề</label>
         <div><input asp-for="Title" required maxlength="200" /><span asp-validation-for="Title" class="text-danger"></span></div>
         <label asp-for="Artist">Nghệ sĩ</label>
-        <div><input asp-for="Artist" /><span asp-validation-for="Artist" class="text-danger"></span></div>
+        <div class="record-meta"><input asp-for="Artist" /><label asp-for="Album">Album</label><input asp-for="Album" maxlength="300" /></div>
         <label asp-for="Description">Mô tả</label>
         <div><textarea asp-for="Description" required maxlength="2000" rows="4"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
     </div>
@@ -41,8 +41,8 @@
             @if(!string.IsNullOrWhiteSpace(Model.AudioUrl)){
                 <small>Âm thanh hiện tại</small><audio controls preload="none" src="@Model.AudioUrl"></audio>
             }else{<img src="/night-radio/art/am-thanh.png" alt="" />}
-            <label class="btn btn-secondary">Chọn tệp âm thanh<input class="visually-hidden" id="audio-upload" name="AudioUpload" type="file" accept=".mp3,.wav,.ogg" /></label>
-            <small>MP3, WAV, OGG · tối đa 20 MB</small>
+            <label class="btn btn-secondary">Chọn tệp âm thanh<input class="visually-hidden" id="audio-upload" name="AudioUpload" type="file" accept="@MyPortfolio.Web.Infrastructure.AudioFiles.Accept" data-limit="@MyPortfolio.Web.Infrastructure.AudioFiles.MaxMb" /></label>
+            <small>MP3, FLAC, WAV, M4A, AAC, OGG · tối đa 100 MB</small>
             <span class="text-danger" role="alert">@if(ViewData.ModelState.TryGetValue("AudioUpload", out var errorsAudioUpload)){foreach(var error in errorsAudioUpload.Errors){<span class="field-validation-error">@error.ErrorMessage</span>}}</span>
         </div>
     </aside>

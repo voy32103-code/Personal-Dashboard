@@ -11,6 +11,7 @@ using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages.Portfolio
 {
+    [RequestSizeLimit(AudioFiles.RequestBytes)]
     [Authorize(Policy = "OwnerOnly")]
     public class EditModel : PageModel
     {
@@ -60,11 +61,26 @@ namespace MyPortfolio.Web.Pages.Portfolio
                 ModelState.Remove("PortfolioItem.ProjectUrl");
             }
             ModelState.Remove("PortfolioItem.ImageUrl");
+            if (PortfolioItem.Album?.Length > 300)
+                ModelState.AddModelError("PortfolioItem.Album", "Tên album tối đa 300 ký tự.");
             if (!ModelState.IsValid) return Page();
 
             // 1. Lấy record gốc từ Database để so sánh và cập nhật an toàn (Tránh user fake ID)
             var existingItem = await _context.PortfolioItems.FindAsync(PortfolioItem.Id);
             if (existingItem == null) return NotFound();
+
+            string? digest = null;
+            if (AudioUpload != null)
+            {
+                var check = await AudioFiles.InspectAsync(AudioUpload, _context, existingItem.Id, HttpContext.RequestAborted);
+                if (check.Error != null)
+                {
+                    ModelState.AddModelError("AudioUpload", check.Error);
+                    PortfolioItem = existingItem;
+                    return Page();
+                }
+                digest = check.Digest;
+            }
 
             string? oldImagePath = null;
             string? newImagePath = null;
@@ -103,12 +119,14 @@ namespace MyPortfolio.Web.Pages.Portfolio
                 oldAudioPath = existingItem.AudioUrl;
                 newAudioPath = path;
                 existingItem.AudioUrl = path!;
+                existingItem.AudioSha256 = digest;
             }
 
             // 2. Chỉ cập nhật các trường được phép (Tránh đè CreatedDate hoặc PlayCount)
             existingItem.Title = PortfolioItem.Title;
             existingItem.Description = PortfolioItem.Description;
             existingItem.Artist = PortfolioItem.Artist;
+            existingItem.Album = PortfolioItem.Album?.Trim();
             existingItem.ProjectUrl = PortfolioItem.ProjectUrl;
             existingItem.Lyrics = PortfolioItem.Lyrics;
             existingItem.VideoUrl = PortfolioItem.VideoUrl;
@@ -133,7 +151,9 @@ namespace MyPortfolio.Web.Pages.Portfolio
                 if (newImagePath != null) _fileUploadService.DeleteFile(newImagePath);
                 if (newAudioPath != null) _fileUploadService.DeleteFile(newAudioPath);
 
-                if (ex is DbUpdateConcurrencyException)
+                if (AudioFiles.IsDuplicate(ex))
+                    ModelState.AddModelError("AudioUpload", AudioFiles.DuplicateMessage);
+                else if (ex is DbUpdateConcurrencyException)
                 {
                     _logger.LogWarning(ex, "Concurrency conflict on PortfolioItem {ItemId}", existingItem.Id);
                     ModelState.AddModelError("", "Bài hát này vừa được thay đổi bởi một người khác. Vui lòng tải lại trang.");

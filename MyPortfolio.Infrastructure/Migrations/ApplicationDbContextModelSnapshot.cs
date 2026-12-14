@@ -291,8 +291,16 @@ namespace MyPortfolio.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Album")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<string>("Artist")
                         .HasColumnType("text");
+
+                    b.Property<string>("AudioSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("AudioUrl")
                         .HasColumnType("text");
@@ -334,6 +342,9 @@ namespace MyPortfolio.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AudioSha256")
+                        .IsUnique();
 
                     b.HasIndex("CreatedDate")
                         .HasDatabaseName("IX_PortfolioItems_CreatedDate");

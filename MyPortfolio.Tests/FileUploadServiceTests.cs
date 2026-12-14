@@ -138,8 +138,8 @@ namespace MyPortfolio.Tests
         [Fact]
         public async Task SaveAudioAsync_WithFileTooLarge_ShouldReturnError()
         {
-            // Arrange (21MB file)
-            var fileMock = CreateMockFormFile("large_audio.mp3", 21L * 1024 * 1024, new byte[0]);
+            // Arrange (101MB file)
+            var fileMock = CreateMockFormFile("large_audio.mp3", 101L * 1024 * 1024, new byte[0]);
 
             // Action
             var (success, path, error) = await _service.SaveAudioAsync(fileMock.Object);
@@ -148,7 +148,25 @@ namespace MyPortfolio.Tests
             Assert.False(success);
             Assert.Null(path);
             Assert.NotNull(error);
-            Assert.Contains("không được vượt quá 20MB", error);
+            Assert.Contains("không được vượt quá 100MB", error);
+        }
+
+        [Theory]
+        [InlineData("FLAC", "mp3")]
+        [InlineData("aac", "mp3")]
+        [InlineData("m4a", "m4a")]
+        [InlineData("ogg", "ogg")]
+        [InlineData("wav", "wav")]
+        [InlineData("mp3", "mp3")]
+        public async Task AudioAtLimit_PreservesOriginalAndReturnsPlaybackUrl(string ext, string playback)
+        {
+            var file = CreateMockFormFile($"track.{ext}", 100L * 1024 * 1024, new byte[32]);
+            const string asset = "https://res.cloudinary.com/cloud/video/upload/v1/folder/id.";
+            _mockCloudinary.Setup(c => c.UploadAsync(It.IsAny<VideoUploadParams>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new VideoUploadResult { SecureUrl = new Uri(asset + ext.ToLowerInvariant()) });
+            var result = await _service.SaveAudioAsync(file.Object);
+            Assert.True(result.Success);
+            Assert.Equal(asset + playback, result.RelativePath);
         }
 
         [Fact]

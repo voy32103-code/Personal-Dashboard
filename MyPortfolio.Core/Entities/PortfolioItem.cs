@@ -12,6 +12,9 @@ namespace MyPortfolio.Core.Entities
         public string? AudioUrl { get; set; } // Dấu ? nghĩa là có thể null (không bắt buộc)
         public string? VideoUrl { get; set; } // Link Video YouTube hoặc file MP4
         public string? Artist { get; set; } // Tên ca sĩ
+        public string? Album { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? AudioSha256 { get; set; }
         public string? Lyrics { get; set; } // Lời bài hát
         public bool IsFavorite { get; set; } = false;
         public int PlayCount { get; set; } = 0; // Đếm lượt nghe

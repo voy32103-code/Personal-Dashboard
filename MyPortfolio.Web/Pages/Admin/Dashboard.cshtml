@@ -7,7 +7,10 @@
 
 <div class="metrics">
     <header class="mast mast-mix"><h1>Tổng quan</h1>
-        <a class="btn btn-secondary" asp-page="/Portfolio/Create">+ Thêm mới</a>
+        <div class="import-links">
+            <a class="btn btn-secondary" asp-page="/Portfolio/Create">+ Thêm mới</a>
+            <a class="btn" asp-page="/Portfolio/Import">Nạp nhạc</a>
+        </div>
     </header>
     <div class="stats">
         @foreach(var (id,label,total) in new[]{("tape","Tổng số mục",Model.TotalSongs.ToString()), ("plays","Lượt nghe",Model.TotalPlays.ToString()), ("cv","Lượt tải CV",Model.TotalDownloads.ToString())}){

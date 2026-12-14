@@ -5,6 +5,7 @@
     <header class="mast mast-editor">
         <a asp-page="/Admin/Dashboard" class="nr-back"><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-left"/></svg> Quản trị</a>
         <h1>Thêm mục mới</h1>
+        <a asp-page="./Import" class="btn btn-secondary import-link">Nạp nhiều bài</a>
     </header>
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <form id="create-project" method="post" enctype="multipart/form-data" class="nr-editor-form">
@@ -18,5 +19,7 @@
 </div>
 @section Scripts {
     <script src="~/js/lrc-cleaner.js" asp-append-version="true"></script>
+    <script src="~/lib/music-metadata/tags.min.js" asp-append-version="true"></script>
+    <script src="~/js/music-tags.js" asp-append-version="true"></script>
     <script src="~/js/item-editor.js" asp-append-version="true"></script>
 }

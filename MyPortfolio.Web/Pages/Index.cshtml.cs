@@ -82,6 +82,7 @@ namespace MyPortfolio.Web.Pages
                     var keyword = SearchString.ToLower();
                     query = query.Where(s =>
                         s.Title.ToLower().Contains(keyword) ||
+                        (s.Album != null && s.Album.ToLower().Contains(keyword)) ||
                         (s.Artist != null && s.Artist.ToLower().Contains(keyword)) ||
                         s.Description.ToLower().Contains(keyword));
                 }

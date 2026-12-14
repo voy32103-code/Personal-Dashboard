@@ -22,9 +22,7 @@ public class FileUploadService : IFileUploadService
     private readonly ICloudinary _cloudinary;
 
     private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
-    private static readonly string[] AllowedAudioExtensions = { ".mp3", ".wav", ".ogg" };
     private const long MaxImageFileSizeBytes = 10 * 1024 * 1024; // 10MB
-    private const long MaxAudioFileSizeBytes = 20 * 1024 * 1024; // 20MB
 
     public FileUploadService(IWebHostEnvironment environment, ILogger<FileUploadService> logger, ICloudinary cloudinary)
     {
@@ -74,12 +72,8 @@ public class FileUploadService : IFileUploadService
     public async Task<(bool Success, string? RelativePath, string? ErrorMessage)> SaveAudioAsync(
         IFormFile file, CancellationToken cancellationToken = default)
     {
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedAudioExtensions.Contains(ext))
-            return (false, null, $"Chỉ chấp nhận file âm thanh ({string.Join(", ", AllowedAudioExtensions)}).");
-
-        if (file.Length > MaxAudioFileSizeBytes)
-            return (false, null, "File audio không được vượt quá 20MB.");
+        if (AudioFiles.Validate(file) is { } error)
+            return (false, null, error);
 
         try
         {
@@ -87,7 +81,7 @@ public class FileUploadService : IFileUploadService
             using var stream = file.OpenReadStream();
             var uploadParams = new VideoUploadParams
             {
-                File = new FileDescription(fileName, stream),
+                File = new FileDescription(fileName + Path.GetExtension(file.FileName).ToLowerInvariant(), stream),
                 Folder = "portfolio/audio",
                 PublicId = fileName,
                 Overwrite = true
@@ -100,7 +94,11 @@ public class FileUploadService : IFileUploadService
                 return (false, null, "Không thể tải nhạc lên đám mây: " + uploadResult.Error.Message);
             }
 
-            return (true, uploadResult.SecureUrl.ToString(), null);
+            // Keep the original asset. Request a playable derivative on delivery only.
+            var url = uploadResult.SecureUrl.ToString();
+            if (Path.GetExtension(file.FileName).ToLowerInvariant() is ".flac" or ".aac")
+                url = new UriBuilder(url) { Path = Path.ChangeExtension(uploadResult.SecureUrl.AbsolutePath, ".mp3") }.Uri.AbsoluteUri;
+            return (true, url, null);
         }
         catch (Exception ex)
         {

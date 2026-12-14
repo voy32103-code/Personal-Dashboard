@@ -23,6 +23,7 @@
 
 <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/night-radio/match/night-match.css" asp-append-version="true" />
+@if (owner || currentPage == "/Portfolio/Details") { <link rel="stylesheet" href="~/css/music-import.css" asp-append-version="true" /> }
 @if (inRoom) { <link rel="stylesheet" href="~/night-radio/room/room.css" asp-append-version="true" /> }
 <link rel="manifest" href="~/manifest.json" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js" defer></script>
@@ -73,7 +74,7 @@
  @if (User.Identity?.IsAuthenticated != true) { <a class="btn btn-secondary" href="@(inRoom ? "/Login?returnUrl=/Room" : "/Login")">Đăng nhập</a> } else {
             <details class="nr-account"><summary>@(owner ? "Quản trị" : "Tài khoản")</summary>
  <div class="nr-account-menu">
- @if (owner) { <a href="/Admin/Dashboard">Bàn điều khiển</a><a href="/Admin/Inbox">Hộp thư</a><a href="/Portfolio/Create">Thêm nội dung</a> }
+ @if (owner) { <a href="/Admin/Dashboard">Bàn điều khiển</a><a href="/Admin/Inbox">Hộp thư</a><a href="/Portfolio/Create">Thêm nội dung</a><a href="/Portfolio/Import">Nạp nhạc</a> }
  <a href="/Identity/Account/Manage">Quản lý tài khoản</a>
  <form asp-page="/Login" asp-page-handler="Logout" method="post"><button type="submit">Đăng xuất</button></form>
 

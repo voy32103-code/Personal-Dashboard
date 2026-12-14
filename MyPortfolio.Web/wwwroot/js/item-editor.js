@@ -75,13 +75,45 @@
   }
   for (const [input, max] of [
     [get("#image-upload"), 10],
-    [get("#audio-upload"), 20],
+    [get("#audio-upload"), Number(get("#audio-upload").dataset.limit)],
   ]) {
     input.parentElement.after(document.createElement("output"));
     input.onchange = () => preview(input, max);
     form.addEventListener("reset", () => setTimeout(() => preview(input, max), 0));
   }
+  const audio = get("#audio-upload");
+  const album = get('[name="PortfolioItem.Album"]');
+  const description = get('[name="PortfolioItem.Description"]');
+  const picture = get("#image-upload");
+  const generated = new Map();
+  let extracted;
+  let selection = 0;
+  audio.addEventListener("change", async () => {
+    const token = ++selection;
+    const file = audio.files[0];
+    if (!file || !audio.validity.valid) return;
+    const tags = await readMusicTags(file);
+    if (token !== selection) return;
+    for (const [field, value] of [[title,tags.title], [artist,tags.artist], [album,tags.album],
+      [description,tags.album || tags.artist || tags.title]]) {
+      if (field.value === "" || field.value === generated.get(field)) {
+        field.value = value;
+        generated.set(field, value);
+      }
+    }
+    if (form.id === "create-project" && (!picture.files.length || picture.files[0] === extracted)) {
+      const files = new DataTransfer();
+      if (tags.cover) files.items.add(tags.cover);
+      picture.files = files.files;
+      extracted = picture.files[0];
+      preview(picture, 10);
+    }
+    if (tags.note) audio.closest(".dropbox").querySelector("output").textContent += " · " + tags.note;
+    sync();
+  });
   form.onreset = () => {
+    selection++;
+    generated.clear();
     revision++;
     message.textContent = "";
     setTimeout(sync, 0);

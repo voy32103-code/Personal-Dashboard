@@ -9,6 +9,7 @@ using MyPortfolio.Web.Infrastructure;
 
 namespace MyPortfolio.Web.Pages.Portfolio
 {
+    [RequestSizeLimit(AudioFiles.RequestBytes)]
     [Authorize(Policy = "OwnerOnly")]
     public class CreateModel : PageModel
     {
@@ -52,7 +53,21 @@ namespace MyPortfolio.Web.Pages.Portfolio
                 ModelState.Remove("PortfolioItem.ProjectUrl");
             }
             ModelState.Remove("PortfolioItem.ImageUrl");
+            if (PortfolioItem.Album?.Length > 300)
+                ModelState.AddModelError("PortfolioItem.Album", "Tên album tối đa 300 ký tự.");
             if (!ModelState.IsValid) return Page();
+
+            PortfolioItem.AudioSha256 = null;
+            if (AudioUpload != null)
+            {
+                var check = await AudioFiles.InspectAsync(AudioUpload, _context, null, cancellationToken);
+                if (check.Error != null)
+                {
+                    ModelState.AddModelError("AudioUpload", check.Error);
+                    return Page();
+                }
+                PortfolioItem.AudioSha256 = check.Digest;
+            }
 
             // Danh sách file đã upload để dọn dẹp (Rollback) nếu DB lưu thất bại
             var uploadedPaths = new List<string>();
@@ -105,7 +120,8 @@ namespace MyPortfolio.Web.Pages.Portfolio
             {
                 _logger.LogError(ex, "Failed to save portfolio item. Rolling back uploaded files.");
                 _fileUploadService.RollbackFiles(uploadedPaths);
-                ModelState.AddModelError("", "Đã xảy ra lỗi hệ thống khi lưu dữ liệu. Vui lòng thử lại.");
+                ModelState.AddModelError("", AudioFiles.IsDuplicate(ex) ? AudioFiles.DuplicateMessage
+                    : "Đã xảy ra lỗi hệ thống khi lưu dữ liệu. Vui lòng thử lại.");
                 return Page();
             }
         }
