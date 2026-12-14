@@ -4305,6 +4305,8 @@ body.nr.radio-open .player-bar .nr-queue .queue-head button {
   .nr .shelf-items .shelf-card { padding-block: 4px; }
   .nr .shelf .shelf-card .cover-link, .nr .results .cover-link { width: 46px; }
   .nr .letter { grid-template-columns: 49% 49%; }
+  .nr .detail-copy .nr-eyebrow { margin-bottom: 2px; }
+  .nr .detail-layout.project { grid-template-columns: 46% minmax(0, 1fr); }
   .nr .detail-copy h1 { font-size: 27px; margin-block: 2px; }
   .nr .track-details, .nr .nr-detail-actions { gap: 8px; margin-block: 3px; }
   .nr .track-details strong { margin-top: 0; }
@@ -4399,7 +4401,8 @@ body.nr.radio-open .player-bar .nr-queue .queue-head button {
     gap: 0 12px;
   }
   .nr .shelf-label p { margin: 0; }
-  .nr .detail-layout.song { grid-template-columns: 21% 1fr; gap: 2vw; }
+  .nr .main-view > .nr-back { min-height: 30px; }
+  .nr .detail-layout.song { grid-template-columns: 21% minmax(0, 1fr); gap: 2vw; }
   .nr .song .detail-copy { display: grid; grid-template-columns: 46% minmax(0, 1fr); column-gap: 12px; align-content: start; }
   .nr .song .lyric-book { grid-area: 1 / 2 / 6 / 3; align-self: start; padding-inline: 8px; }
   .nr .song .nr-lyrics { max-height: calc(var(--stage) - 116px); }
