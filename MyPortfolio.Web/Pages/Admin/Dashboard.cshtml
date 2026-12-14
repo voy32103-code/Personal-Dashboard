@@ -5,9 +5,9 @@
     ViewData["Title"] = "Admin Dashboard";
 }
 
-<div class="container-fluid px-4 py-5">
+<div class="nr-dashboard"><span class="nr-eyebrow">PHÒNG THU / QUẢN TRỊ</span>
     <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-5">
-        <h2 class="glitch-text mb-0" data-text="ANALYTICS CENTER">ANALYTICS CENTER</h2>
+        <h1 class="mb-0">Bàn điều khiển</h1>
         <a asp-page="Inbox" class="btn btn-outline-success"><i class="fas fa-envelope me-2"></i>Hộp thư liên hệ</a>
     </div>
 
@@ -17,7 +17,7 @@
             <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-primary">
                 <div>
                     <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalSongs</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Total Projects</p>
+                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Dự án &amp; bài hát</p>
                 </div>
                 <div class="text-primary display-5"><i class="fas fa-music"></i></div>
             </div>
@@ -26,7 +26,7 @@
             <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-warning">
                 <div>
                     <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalPlays</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Total Plays</p>
+                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Lượt nghe</p>
                 </div>
                 <div class="text-warning display-5"><i class="fas fa-headphones"></i></div>
             </div>
@@ -35,7 +35,7 @@
             <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-success">
                 <div>
                     <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalDownloads</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">CV Downloads</p>
+                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Yêu cầu tải CV</p>
                 </div>
                 <div class="text-success display-5"><i class="fas fa-file-download"></i></div>
             </div>
@@ -45,7 +45,7 @@
     @* TOP TRENDING *@
     <div class="glass-panel p-4 mb-5">
         <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-            <i class="fas fa-fire text-warning me-2"></i>Top Trending Projects
+            <i class="fas fa-fire text-warning me-2"></i>Được nghe nhiều nhất
         </h4>
 
         <div class="row g-4 align-items-center">
@@ -90,7 +90,7 @@
                             <div class="flex-grow-1 overflow-hidden">
                                 <div class="text-white fw-bold text-truncate fs-6" title="@title">@title</div>
                                 <div class="mt-2" style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
-                                    <div style="width: @(barWidth)%; height: 100%; background: @(rank == 1 ? "#f9c23c" : rank == 2 ? "#b3b3b3" : rank == 3 ? "#cd7f32" : "#1db954"); border-radius: 3px; transition: width 1s ease;"></div>
+                                    <div style="width: @(barWidth)%; height: 100%; background: @(rank == 1 ? "#ffaa8b" : rank == 2 ? "#b3b3b3" : rank == 3 ? "#cd7f32" : "#aee8c5"); border-radius: 3px; transition: width 1s ease;"></div>
                                 </div>
                             </div>
                             <div class="text-end" style="flex-shrink: 0; min-width: 70px;">
@@ -110,7 +110,7 @@
             @* CỘT PHẢI: BIỂU ĐỒ *@
             <div class="col-lg-6 order-1 order-lg-2">
                 <div style="height: 350px; position: relative;">
-                    <canvas id="playsChart"></canvas>
+                    <canvas id="playsChart" role="img" aria-label="Lượt nghe. Số liệu chi tiết trong danh sách cạnh bên."></canvas>
                 </div>
             </div>
         </div>
@@ -121,10 +121,10 @@
         <div class="col-lg-8">
             <div class="glass-panel p-4 h-100">
                 <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="fas fa-wave-square text-info me-2"></i>Lượt tải CV trong 7 ngày (UTC)
+                    <i class="fas fa-wave-square text-info me-2"></i>Yêu cầu tải CV · 7 ngày (UTC)
                 </h4>
                 <div style="height: 300px; position: relative;">
-                    <canvas id="trafficChart"></canvas>
+                    <canvas id="trafficChart" role="img" aria-label="Yêu cầu tải CV theo ngày UTC"></canvas><details><summary>Xem dữ liệu theo ngày</summary><div id="nr-traffic-table"></div></details>
                 </div>
             </div>
         </div>
@@ -174,10 +174,8 @@
         const counts = @Json.Serialize(Model.PlayCounts ?? Array.Empty<int>());
 
         const ctxPlays = document.getElementById('playsChart').getContext('2d');
-        const gradientPlays = ctxPlays.createLinearGradient(0, 0, 0, 400);
-        gradientPlays.addColorStop(0, 'rgba(249, 194, 60, 0.9)');
-        gradientPlays.addColorStop(0.5, 'rgba(188, 19, 254, 0.7)');
-        gradientPlays.addColorStop(1, 'rgba(29, 185, 84, 0.2)');
+        Chart.defaults.color="#d8c3e2"; Chart.defaults.borderColor="#61476f";
+        Chart.defaults.font.family="Segoe UI, sans-serif";
 
         new Chart(ctxPlays, {
             type: 'bar',
@@ -186,8 +184,8 @@
                 datasets: [{
                     label: 'Lượt nghe',
                     data: counts,
-                    backgroundColor: gradientPlays,
-                    borderColor: '#f9c23c',
+                    backgroundColor: "#ffaa8b",
+                    borderColor: '#ffaa8b',
                     borderWidth: 1,
                     borderRadius: 6,
                     barPercentage: 0.6
@@ -224,6 +222,7 @@
         const trafficLabels = @Html.Raw(string.IsNullOrEmpty(Model.ChartLabelsJson) ? "[]" : Model.ChartLabelsJson);
         const downloadData  = @Html.Raw(string.IsNullOrEmpty(Model.DownloadDataJson) ? "[]" : Model.DownloadDataJson);
 
+        const table=document.getElementById("nr-traffic-table"); trafficLabels.forEach((day,i)=>{const row=document.createElement("p"); row.textContent=day+" · "+downloadData[i]+" yêu cầu";table.append(row);});
         const ctxTraffic = document.getElementById('trafficChart').getContext('2d');
 
         new Chart(ctxTraffic, {
@@ -232,12 +231,12 @@
                 labels: trafficLabels,
                 datasets: [
                     {
-                        label: 'CV Downloads',
+                        label: 'Yêu cầu tải CV',
                         data: downloadData,
-                        borderColor: '#1db954',
+                        borderColor: '#aee8c5',
                         backgroundColor: 'rgba(29, 185, 84, 0.1)',
                         borderWidth: 3, tension: 0.4, fill: true,
-                        pointBackgroundColor: '#1db954'
+                        pointBackgroundColor: '#aee8c5'
                     }
                 ]
             },

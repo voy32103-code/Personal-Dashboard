@@ -1,111 +1,19 @@
 @page
 @model MyPortfolio.Web.Pages.LoginModel
-@{
-    Layout = null; ViewData["Title"] = "Đăng Nhập Admin";
+@{ViewData["Title"]="Đăng nhập";}
+<div class="nr-login">
+<aside><span class="nr-eyebrow">ĐÈN BÊN CỬA SỔ</span><h1>Chào bạn.<br/>Mời vào góc nhỏ.</h1><p class="text-muted">Đăng nhập để tiếp tục công việc. Âm nhạc và những dự án vẫn chờ bạn ở đây.</p><img class="nr-art" src="/night-radio/window.svg" alt="Cửa sổ mưa và ánh đèn trong căn phòng pixel" /></aside>
+<section><h2 class="mb-4">Đăng nhập</h2>
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if(!string.IsNullOrEmpty(Model.ErrorMessage)){<div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>}
+<div class="mb-4"><label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" type="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
+<div class="mb-4"><label asp-for="Password">Mật khẩu</label><div class="d-flex gap-2"><input asp-for="Password" type="password" autocomplete="current-password" /><button type="button" class="btn btn-secondary" data-toggle-password="Password" aria-pressed="false">Hiện</button></div><span asp-validation-for="Password" class="text-danger"></span></div>
+<div class="form-check mb-4"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">Ghi nhớ đăng nhập</label></div>
+<button type="submit" class="btn w-100">Đăng nhập →</button>
+</form>
+@if(Model.ExternalLogins.Any(p=>p.Name=="Google")){
+<form asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="mt-3"><button class="btn btn-secondary w-100" type="submit" name="provider" value="Google">Tiếp tục với Google ↗</button></form>
 }
-
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - My Portfolio</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <style>
-        body.login-body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #0b0b0b;
-            position: relative;
-            overflow-x: hidden;
-            padding: 24px 16px;
-        }
-        .login-body .aurora-blob {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(100px);
-            opacity: 0.35;
-            pointer-events: none;
-            z-index: 0;
-        }
-        .login-body .blob-1 {
-            top: -10%;
-            left: -10%;
-            width: 45vw;
-            height: 45vw;
-            background: #1db954;
-        }
-        .login-body .blob-2 {
-            bottom: -10%;
-            right: -10%;
-            width: 45vw;
-            height: 45vw;
-            background: #7d2ae8;
-        }
-        .login-card {
-            width: 100%;
-            max-width: 450px;
-            text-align: center;
-            position: relative;
-            z-index: 2;
-            margin: auto;
-        }
-    </style>
-</head>
-<body class="login-body aurora-bg-container">
-    <div class="aurora-blob blob-1"></div>
-    <div class="aurora-blob blob-2"></div>
-
-    <div class="glass-panel login-card p-4 p-md-5">
-        <div class="login-logo mb-4 text-success display-3">
-            <i class="fab fa-spotify"></i>
-        </div>
-
-        <h2 class="glitch-text mb-4" data-text="ADMIN ACCESS">ADMIN ACCESS</h2>
-
-        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-        {
-            <div class="alert alert-danger bg-danger text-white border-0 py-2 mb-4 small fw-bold">
-                <i class="fas fa-exclamation-circle"></i> @Model.ErrorMessage
-            </div>
-        }
-
-        <form method="post" class="mb-3">
-            <div class="form-group text-start mb-3">
-                <label class="text-white-50 fw-bold small mb-2 ms-1">Email</label>
-                <input asp-for="Email" class="neumorph-input" placeholder="admin@example.com" />
-            </div>
-
-            <div class="form-group text-start mb-4">
-                <label class="text-white-50 fw-bold small mb-2 ms-1">Password</label>
-                <input asp-for="Password" type="password" class="neumorph-input" placeholder="********" />
-            </div>
-
-            <button type="submit" class="neumorph-btn w-100 py-3 rounded-pill text-success text-uppercase" style="letter-spacing: 2px;">
-                Login
-            </button>
-        </form>
-
-        <form asp-page-handler="ExternalLogin" method="post">
-            <button type="submit" name="provider" value="Google" class="btn btn-light w-100 py-2 fw-bold text-dark d-flex align-items-center justify-content-center gap-2">
-                <img src="https://cdn-icons-png.flaticon.com/512/2991/2991148.png" width="20" />
-                Sign in with Google
-            </button>
-        </form>
-
-        <div class="mt-5 border-top border-secondary pt-4">
-            <a href="/" class="text-white-50 text-decoration-none small fw-bold hover-underline">
-                <i class="fas fa-arrow-left"></i> Back to Home
-            </a>
-        </div>
-    </div>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<a class="nr-back mt-4" href="/">← Trở về Khám phá</a>
+</section></div>

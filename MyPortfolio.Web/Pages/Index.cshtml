@@ -2,125 +2,50 @@
 @model IndexModel
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{
-    ViewData["Title"] = ViewData["Title"] ?? "Thư Viện Dự Án";
-
-    var isOwner = (await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded;
-    var songDtos = Model.Projects.Select(p => new
-    {
-        audioUrl = p.AudioUrl,
-        videoUrl = p.VideoUrl,
-        title = p.Title,
-        imageUrl = p.ImageUrl.ToOptimizedCloudinaryUrl(400),
-        artist = p.Artist,
-        id = p.Id
-    });
+ var isOwner = (await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded;
+ var isLibrary = string.Equals(Model.Mode, "library", StringComparison.OrdinalIgnoreCase);
+ ViewData["Title"] = isLibrary ? "Kệ băng yêu thích" : "Khám phá";
+ var songDtos = Model.Projects.Select(p => new { audioUrl=p.AudioUrl, videoUrl=p.VideoUrl, title=p.Title, imageUrl=p.ImageUrl.ToOptimizedCloudinaryUrl(400), artist=p.Artist, id=p.Id, isFavorite=p.IsFavorite });
 }
-
-@* Thông báo lỗi từ DB *@
-@if (TempData["ErrorMessage"] != null)
+@if (!isLibrary && string.IsNullOrWhiteSpace(Model.SearchString))
 {
-    <div class="alert alert-danger mx-4 mt-3" role="alert">
-        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
-    </div> 
+<section class="nr-hero">
+ <div><span class="nr-eyebrow">PORTFOLIO & NHỮNG BẢN NHẠC</span><h1>Ý tưởng mới.<br/><em>Những đêm dài.</em></h1><p>Chào bạn, mình là Võ Hưng Yên. Ghé góc làm việc của mình, khám phá những dự án và chọn một bản nhạc cho đêm nay.</p><div class="d-flex gap-3 flex-wrap"><a class="btn" href="#collection">Khám phá dự án ↓</a><a class="btn btn-secondary" href="/Profile">Về mình ↗</a></div></div>
+ <figure class="nr-hero-art m-0"><img class="nr-art" src="/night-radio/room.svg" alt="Góc làm việc yên tĩnh, đèn bàn ấm, cassette tím và mèo cam bên cửa sổ mưa" /></figure>
+</section>
 }
-
-<div class="p-4 sticky-top" style="z-index: 10; background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);">
-    <form method="get" class="d-flex gap-2 align-items-center">
-        <div class="flex-grow-1 position-relative">
-            <i class="fas fa-search position-absolute text-white-50" style="top: 50%; left: 15px; transform: translateY(-50%);"></i>
-            <input type="text" name="SearchString" value="@Model.SearchString"
-                   class="neumorph-input w-100 ps-5" placeholder="Tìm kiếm dự án, công nghệ...">
-            <input type="hidden" name="Mode" value="@Model.Mode" />
-        </div>
-        <button class="neumorph-btn rounded-circle" style="width: 48px; height: 48px;">
-            <i class="fas fa-filter"></i>
-        </button>
-    </form>
-</div>
-
-<div class="px-4 pb-5">
-    <h2 class="glitch-text mb-4 fs-3" data-text="@ViewData["Title"]">@ViewData["Title"]</h2>
-
-    <div id="song-list" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-4">
-        @foreach (var item in Model.Projects)
-        {
-            <div class="col" data-id="@item.Id">
-                @* Dùng data-* attributes để bảo mật chống XSS và tránh lỗi dấu nháy *@
-                <div class="glass-panel glass-card-hover p-3 h-100 d-flex flex-column position-relative js-play-card"
-                     style="cursor: grab;"
-                     data-id="@item.Id">
-
-                    <div class="position-relative mb-3">
-                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://cdn-icons-png.flaticon.com/512/174/174872.png" : item.ImageUrl.ToOptimizedCloudinaryUrl(400))"
-                             class="w-100 rounded shadow-lg"
-                             style="aspect-ratio: 1/1; object-fit: cover;"
-                             loading="lazy"
-                             alt="@item.Title">
-
-                        @if (!string.IsNullOrEmpty(item.VideoUrl))
-                        {
-                            <span class="badge bg-danger bg-opacity-75 text-white position-absolute top-0 start-0 m-2 shadow-sm rounded-pill" style="font-size: 0.65rem;">
-                                <i class="fab fa-youtube"></i> MV
-                            </span>
-                        }
-
-                        <span class="clay-badge bg-primary position-absolute bottom-0 start-0 m-2 shadow-sm" style="font-size: 0.7rem;">
-                            @item.Artist
-                        </span>
-
-                        <span class="card-eq-badge position-absolute bottom-0 end-0 m-2 p-1 px-2 rounded-pill bg-dark bg-opacity-75 border border-success border-opacity-50" style="display: none;">
-                            <span class="equalizer-wave">
-                                <span class="equalizer-bar"></span>
-                                <span class="equalizer-bar"></span>
-                                <span class="equalizer-bar"></span>
-                            </span>
-                        </span>
-                    </div>
-
-                    <div class="flex-grow-1">
-                        <a href="/Portfolio/Details/@item.Id"
-                           class="text-white text-decoration-none fw-bold fs-5 stop-prop hover-underline">
-                            @item.Title
-                        </a>
-                        <p class="text-white-50 small mt-1 text-truncate">@item.Description</p>
-                    </div>
-
-                    @* Nút Thả tim *@
-                    <button type="button"
-                            class="btn position-absolute top-0 end-0 m-2 text-white stop-prop"
-                            onclick="toggleHeart(event, @item.Id, this)">
-                        @if (item.IsFavorite)
-                        {
-                            <i class="fas fa-heart text-danger heart-anim"></i>
-                        }
-                        else
-                        {
-                            <i class="far fa-heart"></i>
-                        }
-                    </button>
-
-                    @* Chức năng Admin *@
-                    @if (isOwner)
-                    {
-                        <div class="mt-3 d-flex justify-content-between align-items-center stop-prop">
-                            <a asp-page="./Portfolio/Edit" asp-route-id="@item.Id"
-                               class="text-muted small hover-white text-decoration-none">
-                                <i class="fas fa-pen"></i>
-                            </a>
-                            <a asp-page="./Portfolio/Delete" asp-route-id="@item.Id"
-                               class="text-muted small hover-white text-decoration-none">
-                                <i class="fas fa-trash"></i>
-                            </a>
-                        </div>
-                    }
-                </div>
-            </div>
-        }
-    </div>
-</div>
-
+else
+{
+<header class="nr-page-head"><div><span class="nr-eyebrow">@(isLibrary ? "SIDE B / BỘ SƯU TẬP" : "KHÁM PHÁ / TÌM KIẾM")</span><h1>@ViewData["Title"]</h1><p>@(isLibrary ? "Những bài hát và dự án do chủ trang chọn. Kéo để sắp xếp theo cách của bạn." : "Tìm lại một giai điệu, một ý tưởng hoặc một dự án.")</p></div><img class="nr-small-art nr-art" src="/night-radio/room.svg" alt="" /></header>
+}
+@if(TempData["ErrorMessage"] != null){<div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>}
+<form method="get" class="nr-search" role="search">
+ <label for="search" class="visually-hidden">Tìm dự án, bài hát hoặc nghệ sĩ</label>
+ <input id="search" type="search" name="SearchString" value="@Model.SearchString" placeholder="Tìm dự án, bài hát, nghệ sĩ…" />
+ <input type="hidden" name="Mode" value="@Model.Mode" /><button class="btn" type="submit">Tìm kiếm</button>
+ @if(!string.IsNullOrEmpty(Model.SearchString)){<a href="@(isLibrary ? "/?Mode=library" : "/")">Xóa tìm kiếm</a>}
+</form>
+<section id="collection" class="@(isLibrary ? "nr-shelf" : "")" aria-label="Danh sách dự án và bài hát">
+<div class="nr-section-head"><h2>@(isLibrary ? "Trên kệ băng của Yên" : "Một vài điều mình làm")</h2><p>@Model.Projects.Count mục · @(isLibrary ? "Bộ sưu tập của chủ trang" : "Dự án, giai điệu và nhiều hơn thế")</p></div>
+@if(!Model.Projects.Any()){
+<div class="nr-empty"><span class="nr-eyebrow">KỆ BĂNG ĐANG YÊN TĨNH</span><h2>@(string.IsNullOrWhiteSpace(Model.SearchString) ? "Chưa có mục nào ở đây" : "Chưa tìm thấy kết quả")</h2><p>Thử từ khóa khác hoặc ghé lại những dự án trên trang Khám phá.</p><a class="btn" href="/">Về Khám phá</a></div>
+}
+<div id="song-list" class="nr-list">
+@foreach(var item in Model.Projects){
+<div class="col" data-id="@item.Id">
+<article class="nr-card js-play-card" data-id="@item.Id">
+ <div class="nr-card-top"><img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/night-radio/cover.svg" : item.ImageUrl.ToOptimizedCloudinaryUrl(400))" loading="lazy" alt="@item.Title" /></div>
+ <div><span class="nr-eyebrow">@(string.IsNullOrEmpty(item.AudioUrl) ? "SỔ DỰ ÁN" : "BĂNG NHẠC")</span><h3><a href="/Portfolio/Details/@item.Id" class="stop-prop">@item.Title</a></h3><p>@(item.Artist ?? item.Description)</p></div>
+ <div class="nr-card-actions">
+ @if(!string.IsNullOrEmpty(item.AudioUrl)){<button class="btn nr-listen" type="button" data-play-id="@item.Id" aria-label="Nghe @item.Title">▶ Nghe</button>}
+ <a href="/Portfolio/Details/@item.Id">Chi tiết ↗</a>
+ @if(isOwner){<button class="nr-favorite stop-prop" type="button" aria-label="Đổi yêu thích cho @item.Title" aria-pressed="@item.IsFavorite.ToString().ToLowerInvariant()" onclick="toggleHeart(event,@item.Id,this)"><i class="@(item.IsFavorite ? "fas" : "far") fa-heart"></i></button><a href="/Portfolio/Edit?id=@item.Id" aria-label="Sửa @item.Title">Sửa</a>}
+ else if(item.IsFavorite){<span class="nr-favorite" aria-label="Chủ trang yêu thích">♥</span>}
+ </div>
+</article></div>
+}
+</div></section>
 @Html.AntiForgeryToken()
-
 @section Scripts {
     <script>
         // Inject toàn bộ danh sách bài hát 1 lần duy nhất
@@ -131,20 +56,8 @@
             setupSongList(document.getElementById('song-list'), allSongs, @Json.Serialize(isOwner),
                 @Json.Serialize(string.Equals(Model.Mode, "library", StringComparison.OrdinalIgnoreCase) ? "library" : "home"));
 
-            // --- 2. CHẶN CLICK LAN TRUYỀN (Nút Edit/Delete/Heart) ---
-            document.querySelectorAll('.stop-prop').forEach(function (stopEl) {
-                stopEl.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                });
-            });
-
-            // --- 3. GẮN SỰ KIỆN PHÁT NHẠC ---
-            document.querySelectorAll('.js-play-card').forEach(function (card) {
-                card.addEventListener('click', function () {
-                    const song = allSongs.find(item => item.id === Number(this.dataset.id));
-                    if (song?.audioUrl) playMusic(song, allSongs);
-                    else location.assign('/Portfolio/Details/' + this.dataset.id);
-                });
+            document.querySelectorAll('[data-play-id]').forEach(button => {
+                button.addEventListener('click', () => { const song=allSongs.find(item=>item.id===Number(button.dataset.playId)); if(song)playMusic(song,allSongs); });
             });
 
             // --- 4. ĐỒNG BỘ TRẠNG THÁI BÀI HÁT ĐANG PHÁT LÊN THẺ (CARD) ---
@@ -203,7 +116,9 @@
             .then(r => r.json())
             .then(d => {
                 if (d.success) {
-                    icon.className = d.isFavorite ? "fas fa-heart text-danger heart-anim" : "far fa-heart";
+                    icon.className = d.isFavorite ? "fas fa-heart" : "far fa-heart";
+                    btn.setAttribute("aria-pressed", String(d.isFavorite));
+                    const song = allSongs.find(s => s.id === id); if(song) song.isFavorite = d.isFavorite;
                     if (window.showToast) {
                         window.showToast(d.isFavorite ? "Đã thêm vào danh sách yêu thích! ❤️" : "Đã bỏ yêu thích", d.isFavorite ? "success" : "info");
                     }

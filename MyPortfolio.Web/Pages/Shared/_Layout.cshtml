@@ -1,215 +1,65 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
+@{
+    var owner = (await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded;
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var library = Context.Request.Query["Mode"] == "library";
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - My Portfolio</title>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@ViewData["Title"] · Võ Hưng Yên / Night Radio</title>
+<meta name="theme-color" content="#181125" />
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="manifest" href="~/manifest.json">
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"></script>
-    <meta name="theme-color" content="#1db954">
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<link rel="manifest" href="~/manifest.json" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js" defer></script>
 </head>
-<body>
-    <div class="aurora-bg-container">
-        <div class="aurora-blob blob-1"></div>
-        <div class="aurora-blob blob-2"></div>
-        <div class="aurora-blob blob-3"></div>
-    </div>
-
-    <div class="spotify-layout">
-        <div class="sidebar">
-            <a href="/" class="d-flex align-items-center gap-2 mb-4 text-decoration-none text-white fs-4 fw-bold ps-2">
-                <i class="fab fa-spotify text-success fa-lg"></i>
-                <span class="glitch-text" data-text="PORTFOLIO" style="font-size: 1.5rem;">PORTFOLIO</span>
-            </a>
-
-            <div class="nav-links">
-                <a href="/" class="nav-btn @(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" && Context.Request.Query["Mode"] != "library" ? "active" : "")">
-                    <i class="fas fa-home"></i> Home
-                </a>
-                <a href="/Profile" class="nav-btn @(ViewContext.RouteData.Values["page"]?.ToString() == "/Profile" ? "active" : "")">
-                    <i class="fas fa-user-astronaut"></i> Tech Profile
-                </a>            
-                    <form method="post" action="/Profile?handler=DownloadCv" style="margin:0;">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="nav-btn w-100 text-start border-0 bg-transparent">
-                            <i class="fas fa-file-code"></i> Tải CV
-                        </button>
-                    </form>
-
-                    <div class="mt-4 mb-2 px-3 text-uppercase text-white-50 small fw-bold" style="letter-spacing: 1px;">Library</div>
-
-                    <a href="/?Mode=library" class="nav-btn @(Context.Request.Query["Mode"] == "library" ? "active" : "")">
-                        <i class="fas fa-heart text-danger"></i> Liked Songs
-                    </a>
-
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <a href="/Admin/Dashboard" class="neumorph-btn btn-sm rounded-pill text-decoration-none py-2 mb-2 w-100 text-warning">
-                            <i class="fas fa-chart-line me-2"></i> Dashboard
-                        </a>
-                        <div class="mt-4 p-3 glass-panel text-center">
-                            <div class="small text-white-50 mb-2">Admin Panel</div>
-                            <a href="/Portfolio/Create" class="neumorph-btn btn-sm rounded-pill text-decoration-none py-2 mb-2 w-100">
-                                <i class="fas fa-plus me-2"></i> New Project
-                            </a>
-                            <form asp-page="/Login" asp-page-handler="Logout" method="post" class="d-inline w-100">
-                                <button type="submit" class="text-danger small btn btn-link p-0 border-0 align-baseline hover-underline text-decoration-none" style="background:none; border:none; box-shadow:none; cursor:pointer;">
-                                    <i class="fas fa-sign-out-alt me-1"></i>Logout
-                                </button>
-                            </form>
-                        </div>
-                    }
-                    else
-                    {
-                        <a href="/Login" class="nav-btn mt-auto">
-                            <i class="fas fa-sign-in-alt"></i> Login
-                        </a>
-                    }
-            </div>
-        </div>
-
-        <div class="main-view">
-            @RenderBody()
-        </div>
-
-        <div class="player-bar">
-            <div class="d-flex align-items-center gap-3" style="width: 30%;">
-                <img id="current-img"
-                     src="https://cdn-icons-png.flaticon.com/512/174/174872.png"
-                     style="width: 50px; height: 50px; border-radius: 8px; display: none; object-fit: cover; box-shadow: 0 0 10px rgba(0,0,0,0.5);" />
-                <div id="song-info" style="display: none;" class="overflow-hidden">
-                    <div class="d-flex align-items-center gap-2">
-                        <div id="current-title" class="text-white fw-bold small text-truncate" style="max-width: 150px;">Chọn bài hát...</div>
-                        <div class="equalizer-wave" id="player-equalizer" style="display: none;">
-                            <span class="equalizer-bar"></span>
-                            <span class="equalizer-bar"></span>
-                            <span class="equalizer-bar"></span>
-                            <span class="equalizer-bar"></span>
-                        </div>
-                    </div>
-                    <div id="current-desc" class="text-white-50 small text-truncate" style="font-size: 0.75rem;">...</div>
-                </div>
-            </div>
-
-            <div class="d-flex flex-column align-items-center justify-content-center" style="width: 40%;">
-                <div class="d-flex align-items-center gap-3 mb-2">
-                    <button class="btn-control" id="shuffle-btn" onclick="toggleShuffle()" title="Shuffle"><i class="fas fa-random"></i></button>
-                    <button class="btn-control" onclick="prevSong()" title="Previous"><i class="fas fa-step-backward"></i></button>
-                    <button class="btn-play-round" onclick="togglePlay()" title="Play/Pause (Space)"><i class="fas fa-play" id="play-icon"></i></button>
-                    <button class="btn-control" onclick="nextSong()" title="Next"><i class="fas fa-step-forward"></i></button>
-                    <button class="btn-control" id="repeat-btn" onclick="toggleRepeat()" title="Repeat"><i class="fas fa-redo"></i></button>
-                </div>
-                <div class="d-flex align-items-center gap-2 w-100">
-                    <span id="current-time" class="small text-white-50">0:00</span>
-                    <div class="progress-bar-wrapper flex-grow-1" style="height: 4px; background: #444; border-radius: 2px; cursor: pointer;">
-                        <div id="progress-bar" style="width: 0%; height: 100%; background: #1db954; border-radius: 2px; transition: width 0.1s linear;"></div>
-                    </div>
-                    <span id="duration-time" class="small text-white-50">0:00</span>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-end align-items-center gap-2" style="width: 30%;">
-                <button class="btn-control me-1" id="btn-player-video" onclick="toggleMiniVideoPlayer()" title="Xem Music Video" style="display: none; font-size: 1.15rem;">
-                    <i class="fab fa-youtube text-danger"></i>
-                </button>
-                <button class="btn-control" onclick="toggleShortcutsModal()" title="Keyboard Shortcuts" style="font-size: 0.95rem;">
-                    <i class="fas fa-keyboard"></i>
-                </button>
-                <button class="btn-control me-1" onclick="toggleMute()" title="Mute (M)"><i class="fas fa-volume-up" id="volume-icon"></i></button>
-                <input type="range" id="volume-slider" min="0" max="1" step="0.01" class="form-range" style="width: 80px;">
-            </div>
-        </div>
-    </div>
-
-    <!-- Mobile Bottom Navigation Bar (Visible on mobile <= 768px) -->
-    <nav class="mobile-bottom-nav">
-        <a href="/" class="mobile-nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" && Context.Request.Query["Mode"] != "library" ? "active" : "")">
-            <i class="fas fa-home"></i>
-            <span>Home</span>
-        </a>
-        <a href="/Profile" class="mobile-nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Profile" ? "active" : "")">
-            <i class="fas fa-user-astronaut"></i>
-            <span>Profile</span>
-        </a>
-        <a href="/?Mode=library" class="mobile-nav-item @(Context.Request.Query["Mode"] == "library" ? "active" : "")">
-            <i class="fas fa-heart"></i>
-            <span>Liked</span>
-        </a>
-        <form method="post" action="/Profile?handler=DownloadCv" style="margin:0; display:inline;">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="mobile-nav-item bg-transparent border-0 p-0" style="cursor: pointer;">
-                <i class="fas fa-file-code"></i>
-                <span>Tải CV</span>
-            </button>
-        </form>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a href="/Admin/Dashboard" class="mobile-nav-item @(ViewContext.RouteData.Values["page"]?.ToString()?.StartsWith("/Admin") == true ? "active" : "") text-warning">
-                <i class="fas fa-chart-line"></i>
-                <span>Admin</span>
-            </a>
-        }
-        else
-        {
-            <a href="/Login" class="mobile-nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Login" ? "active" : "")">
-                <i class="fas fa-sign-in-alt"></i>
-                <span>Login</span>
-            </a>
-        }
-    </nav>
-
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="position-fixed top-0 end-0 p-3" style="z-index: 10000; pointer-events: none;"></div>
-
-    <!-- Floating Mini Video Player Dock -->
-    <div id="mini-video-dock" class="glass-panel" style="display: none; position: fixed; bottom: 100px; right: 24px; width: 340px; border-radius: 12px; overflow: hidden; z-index: 9999; box-shadow: 0 10px 30px rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.15); background: rgba(18, 18, 18, 0.95);">
-        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary border-opacity-25" style="background: rgba(0,0,0,0.4);">
-            <span class="small fw-bold text-white d-flex align-items-center gap-2">
-                <i class="fab fa-youtube text-danger"></i>
-                <span id="mini-video-title" class="text-truncate" style="max-width: 220px;">Music Video</span>
-            </span>
-            <button class="btn btn-sm text-white-50 p-0 border-0" onclick="toggleMiniVideoPlayer(false)"><i class="fas fa-times"></i></button>
-        </div>
-        <div id="mini-video-body" style="aspect-ratio: 16/9; background: #000; width: 100%;">
-            <!-- Dynamic Video/Iframe Content -->
-        </div>
-    </div>
-
-    <!-- Shortcuts Modal -->
-    <div id="shortcuts-modal" class="modal-backdrop-blur" style="display: none;" onclick="if(event.target === this) toggleShortcutsModal()">
-        <div class="shortcuts-card glass-panel p-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="text-white fw-bold mb-0"><i class="fas fa-keyboard text-success me-2"></i>Keyboard Shortcuts</h5>
-                <button class="btn btn-sm text-white-50 p-0 border-0" onclick="toggleShortcutsModal()"><i class="fas fa-times fs-5"></i></button>
-            </div>
-            <div class="d-flex flex-column gap-2 text-white-50 small">
-                <div class="d-flex justify-content-between"><span>Phát / Tạm dừng</span><kbd class="shortcut-key">Space</kbd></div>
-                <div class="d-flex justify-content-between"><span>Bài tiếp theo</span><kbd class="shortcut-key">→</kbd></div>
-                <div class="d-flex justify-content-between"><span>Bài trước đó</span><kbd class="shortcut-key">←</kbd></div>
-                <div class="d-flex justify-content-between"><span>Tăng / Giảm âm lượng</span><kbd class="shortcut-key">↑ / ↓</kbd></div>
-                <div class="d-flex justify-content-between"><span>Bật / Tắt tiếng (Mute)</span><kbd class="shortcut-key">M</kbd></div>
-            </div>
-        </div>
-    </div>
-
-    <audio id="audio-player" preload="none"></audio>
-
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"></script>
-
+<body class="nr" data-page="@(currentPage)" data-owner="@owner.ToString().ToLowerInvariant()">
+<a class="skip-link" href="#content">Đến nội dung</a>
+<header class="nr-header">
+ <a class="nr-brand" href="/"><span class="nr-brand-icon" aria-hidden="true">▥</span><span>VÕ HƯNG YÊN<small>PORTFOLIO / NIGHT RADIO</small></span></a>
+ <button class="nr-menu" type="button" aria-label="Mở điều hướng" aria-expanded="false" aria-controls="site-nav">☰</button>
+ <nav id="site-nav" aria-label="Điều hướng chính">
+ @foreach (var entry in new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", library), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
+ {
+ <a href="@entry.Item1" aria-current="@(entry.Item3 ? "page" : null)">@entry.Item2</a>
+ }
+ <details class="nr-account"><summary>@(User.Identity?.IsAuthenticated == true ? "Tài khoản" : "Đăng nhập")</summary>
+ <div class="nr-account-menu">
+ @if (owner) { <a href="/Admin/Dashboard">Bàn điều khiển</a><a href="/Admin/Inbox">Hộp thư</a><a href="/Portfolio/Create">Thêm nội dung</a> }
+ @if (User.Identity?.IsAuthenticated == true) {
+ <a href="/Identity/Account/Manage">Quản lý tài khoản</a>
+ <form asp-page="/Login" asp-page-handler="Logout" method="post"><button type="submit">Đăng xuất</button></form>
+ } else { <a href="/Login">Đăng nhập</a> }
+ </div></details>
+ </nav>
+</header>
+<div class="spotify-layout">
+<main class="main-view" id="content" tabindex="-1">@RenderBody()</main>
+<footer class="nr-footer"><span>Võ Hưng Yên <span aria-hidden="true">✦</span> Những ý tưởng thức cùng đêm.</span><a href="/Privacy">Quyền riêng tư</a><button type="button" data-open-radio>Mở radio ↗</button></footer>
+<section class="player-bar" aria-label="Máy phát nhạc">
+ <div class="nr-room"><img src="/night-radio/room.svg" alt="Góc làm việc pixel bên cửa sổ đêm mưa, mèo ngủ và máy cassette" /><span>GÓC NHẠC CỦA YÊN</span></div>
+ <div class="nr-deck">
+ <div class="nr-deck-caption"><span>NIGHT RADIO <span class="nr-dot">●</span></span><button type="button" class="btn-control" data-open-radio aria-expanded="false" aria-label="Mở rộng máy cassette">↗</button><button type="button" class="nr-close btn-control" data-close-radio aria-label="Thu nhỏ máy phát">×</button></div>
+ <div class="nr-track"><img id="current-img" src="/night-radio/cover.svg" alt="Ảnh bìa đang phát" /><div id="song-info"><div id="current-title">Một chút nhạc cho đêm nay</div><div id="current-desc">Chọn một bài trên kệ băng</div></div><div class="equalizer-wave" id="player-equalizer" style="display:none"><span></span><span></span><span></span><span></span></div></div>
+ <div class="nr-tape" aria-hidden="true"><span class="nr-reel"></span><span class="nr-tape-label">SIDE A<br/>STAY A LITTLE LONGER</span><span class="nr-reel"></span></div>
+ <div class="nr-playback"><button class="btn-control" id="shuffle-btn" onclick="toggleShuffle()" aria-label="Trộn bài" aria-pressed="false">⤨</button><button class="btn-control" onclick="prevSong()" aria-label="Bài trước">◀</button><button class="btn-play-round" onclick="togglePlay()" aria-label="Phát hoặc tạm dừng"><i class="fas fa-play" id="play-icon"></i></button><button class="btn-control" onclick="nextSong()" aria-label="Bài tiếp">▶</button><button class="btn-control" id="repeat-btn" onclick="toggleRepeat()" aria-label="Lặp lại" aria-pressed="false">↻</button></div>
+ <div class="nr-timeline"><span id="current-time">0:00</span><div class="progress-bar-wrapper" style="cursor:pointer" aria-hidden="true"><div id="progress-bar"></div></div><span id="duration-time">0:00</span><input id="nr-seek" type="range" min="0" max="100" value="0" step=".1" aria-label="Vị trí phát" /></div>
+ <div class="nr-extras"><button class="btn-control" onclick="toggleMute()" aria-label="Bật hoặc tắt tiếng"><i class="fas fa-volume-up" id="volume-icon"></i></button><input type="range" id="volume-slider" min="0" max="1" step=".01" aria-label="Âm lượng" /><button id="btn-player-video" type="button" class="btn-control" onclick="toggleMiniVideoPlayer()" style="display:none" aria-label="Xem video">MV</button><button type="button" class="btn-control" onclick="toggleShortcutsModal()" aria-label="Phím tắt">⌨</button><a id="nr-track-link" hidden>Chi tiết ↗</a><button id="nr-heart" type="button" hidden aria-label="Đổi yêu thích">♡</button></div>
+ <div class="nr-queue"><h2>Tiếp theo trên kệ băng</h2><ol id="nr-queue-list"></ol><p id="nr-queue-empty">Chọn bài từ Khám phá hoặc Kệ băng để bắt đầu.</p></div>
+ </div>
+</section>
+</div>
+<div id="toast-container" role="status" aria-live="polite"></div>
+<dialog id="mini-video-dock" class="glass-panel"><div class="nr-dialog-head"><h2 id="mini-video-title">Music Video</h2><button class="btn-control" onclick="toggleMiniVideoPlayer(false)" aria-label="Đóng video">×</button></div><div id="mini-video-body"></div></dialog>
+<dialog id="shortcuts-modal"><div class="nr-dialog-head"><h2>Phím tắt radio</h2><button class="btn-control" onclick="toggleShortcutsModal()" aria-label="Đóng">×</button></div><p>Nhấn khi không ở trong ô nhập liệu.</p><dl><dt>Space</dt><dd>Phát / tạm dừng</dd><dt>← / →</dt><dd>Chuyển bài</dd><dt>↑ / ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Bật / tắt tiếng</dd></dl></dialog>
+<audio id="audio-player" preload="none"></audio>
+@Html.AntiForgeryToken()
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
     <script>
         // ==========================================
         // KHỞI TẠO BIẾN
@@ -284,11 +134,9 @@
 
             toast.className = `custom-toast toast-${type}`;
             toast.style.pointerEvents = 'auto';
-            toast.innerHTML = `
-                <i class="${iconClass} fs-5"></i>
-                <div class="small fw-semibold flex-grow-1">${message}</div>
-                <button type="button" class="btn-close btn-close-white btn-sm ms-2" onclick="this.parentElement.remove()"></button>
-            `;
+            const text = document.createElement('span'); text.textContent = message;
+            const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-control'; close.textContent = '×'; close.setAttribute('aria-label','Đóng thông báo'); close.onclick=()=>toast.remove();
+            toast.append(text,close);
             container.appendChild(toast);
 
             setTimeout(() => {
@@ -298,12 +146,7 @@
             }, 3500);
         };
 
-        function toggleShortcutsModal() {
-            var modal = document.getElementById("shortcuts-modal");
-            if (modal) {
-                modal.style.display = modal.style.display === "none" ? "flex" : "none";
-            }
-        }
+        function toggleShortcutsModal() { const modal=document.getElementById('shortcuts-modal'); if(modal.open) modal.close(); else modal.showModal(); }
 
         // ==========================================
         // SIGNALR SETUP
@@ -336,9 +179,16 @@
                     pendingPlay = null;
                     loadedSongId = null;
                     audio.src = url;
-                    if (currentIndex >= 0 && playlist[currentIndex]) {
-                        if (videoUrl) playlist[currentIndex].videoUrl = videoUrl;
+                    currentIndex = playlist.findIndex(song => new URL(song.audioUrl, location.origin).href === new URL(url, location.origin).href);
+                    if (currentIndex < 0) {
+                        playlist.push({id:0, title:'Nhạc từ phòng chung', artist:'Đang đồng bộ', audioUrl:url, imageUrl:'/night-radio/cover.svg', videoUrl});
+                        currentIndex=playlist.length-1;
                     }
+                    const remoteSong=playlist[currentIndex];
+                    if(videoUrl) remoteSong.videoUrl=videoUrl;
+                    document.getElementById('current-title').textContent=remoteSong.title;
+                    document.getElementById('current-desc').textContent=remoteSong.artist || '';
+                    document.getElementById('current-img').src=remoteSong.imageUrl || '/night-radio/cover.svg';
                 }
                 if (Math.abs(audio.currentTime - time) > 1) audio.currentTime = time;
 
@@ -473,7 +323,7 @@
 
             // Đồng bộ Mini Video Dock nếu đang mở
             var dock = document.getElementById("mini-video-dock");
-            if (dock && dock.style.display !== "none") {
+            if (dock && dock.open) {
                 renderMiniVideo(song);
             }
 
@@ -505,6 +355,7 @@
         }
 
         function updatePlayIcon(isPlaying) {
+            document.body.classList.toggle("is-playing", isPlaying);
             var eq = document.getElementById("player-equalizer");
             if (isPlaying) {
                 playIcon.classList.replace("fa-play", "fa-pause");
@@ -698,43 +549,22 @@
         }
 
         function toggleMiniVideoPlayer(forceState) {
-            var dock = document.getElementById("mini-video-dock");
-            if (!dock) return;
-            var shouldShow = forceState !== undefined ? forceState : (dock.style.display === "none");
-            if (shouldShow) {
-                var currentSong = playlist[currentIndex];
-                if (!currentSong || !currentSong.videoUrl) {
-                    window.showToast("Bài hát này chưa có Video đính kèm!", "info");
-                    return;
-                }
-                renderMiniVideo(currentSong);
-                dock.style.display = "block";
-            } else {
-                dock.style.display = "none";
-                var body = document.getElementById("mini-video-body");
-                if (body) body.innerHTML = "";
-            }
+            const dock=document.getElementById('mini-video-dock');
+            if (!(forceState ?? !dock.open)) { dock.close(); document.getElementById('mini-video-body').replaceChildren(); return; }
+            const song=playlist[currentIndex]; if(!song?.videoUrl)return;
+            audio.pause(); updatePlayIcon(false); renderMiniVideo(song); if(!dock.open)dock.showModal();
         }
-
         function renderMiniVideo(song) {
-            var body = document.getElementById("mini-video-body");
-            var title = document.getElementById("mini-video-title");
-            if (!body || !song || !song.videoUrl) return;
-            if (title) title.innerText = song.title + " - " + (song.artist || "");
-
-            var ytUrl = getYouTubeEmbedUrl(song.videoUrl);
-            if (ytUrl) {
-                body.innerHTML = `<iframe src="${ytUrl}" class="w-100 h-100" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-            } else {
-                body.innerHTML = `<video src="${song.videoUrl}" controls autoplay class="w-100 h-100" style="object-fit: contain;"></video>`;
-            }
+            const body=document.getElementById('mini-video-body'); body.replaceChildren();
+            document.getElementById('mini-video-title').textContent=song.title || 'Music video';
+            window.renderNightVideo(body, song);
         }
 
         // ==========================================
         // KEYBOARD SHORTCUTS
         // ==========================================
         document.addEventListener("keydown", function (e) {
-            if (e.target.matches("input, textarea")) return;
+            if (e.target.closest("input, textarea, select, button, a, summary, [contenteditable], dialog") || document.querySelector("dialog[open]")) return;
 
             switch (e.code) {
                 case "Space":
@@ -767,6 +597,7 @@
         });
     </script>
 
+    <script src="~/js/night-radio.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

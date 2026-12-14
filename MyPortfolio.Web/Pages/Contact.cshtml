@@ -3,44 +3,12 @@
     ViewData["Title"] = "Contact Me";
 }
 
-<div class="container-fluid p-0 d-flex align-items-center justify-content-center" style="min-height: 80vh;">
-    <div class="glass-panel p-5 m-4 border-0 w-100" style="max-width: 600px; background: rgba(18, 18, 18, 0.6); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);">
-        
-        <h2 class="glitch-text display-5 fw-bold mb-4 text-center" data-text="Get In Touch">Get In Touch</h2>
-        <p class="text-white-50 text-center mb-4">Bạn có dự án thú vị cần hợp tác? Hãy gửi lời nhắn ngay dưới đây nhé!</p>
-
-        <!-- Hộp thông báo phản hồi chung -->
-        <div id="response-alert" class="alert d-none mb-4" role="alert"></div>
-
-        <form id="contact-form" method="post" action="/api/SystemMetrics/contact" novalidate>
-            @Html.AntiForgeryToken()
-
-            <div class="mb-4">
-                <label for="input-name" class="form-label text-white-50 fw-bold mb-2">Họ và Tên</label>
-                <input type="text" id="input-name" maxlength="100" aria-describedby="error-name" class="neumorph-input" placeholder="Nguyễn Văn A" required>
-                <div class="invalid-feedback text-danger mt-2 small" id="error-name" style="display: none;"></div>
-            </div>
-
-            <div class="mb-4">
-                <label for="input-email" class="form-label text-white-50 fw-bold mb-2">Địa chỉ Email</label>
-                <input type="email" id="input-email" maxlength="254" aria-describedby="error-email" class="neumorph-input" placeholder="name@example.com" required>
-                <div class="invalid-feedback text-danger mt-2 small" id="error-email" style="display: none;"></div>
-            </div>
-
-            <div class="mb-4">
-                <label for="input-message" class="form-label text-white-50 fw-bold mb-2">Lời nhắn</label>
-                <textarea id="input-message" maxlength="5000" aria-describedby="error-message" class="neumorph-input" rows="5" placeholder="Chia sẻ ý tưởng hoặc nội dung dự án của bạn..." required></textarea>
-                <div class="invalid-feedback text-danger mt-2 small" id="error-message" style="display: none;"></div>
-            </div>
-
-            <button type="submit" id="btn-submit" class="neumorph-btn w-100 py-3 rounded-pill text-success mt-2">
-                <span id="btn-text"><i class="fas fa-paper-plane me-2"></i>Gửi Tin Nhắn</span>
-                <span id="btn-spinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-            </button>
-        </form>
-    </div>
-</div>
-
+<div class="nr-contact"><aside><span class="nr-eyebrow">GÓC THƯ TAY / LIÊN HỆ</span><h1>Một lời chào.<br/>Một ý tưởng mới.</h1><p class="text-muted">Bạn có dự án thú vị cần hợp tác? Kể mình nghe một chút về điều bạn đang nghĩ nhé.</p><img class="nr-art" src="/night-radio/letter.svg" alt="Ánh đèn ấm trên bàn làm việc bên cửa sổ mưa" /><p class="small text-muted mt-3">Lời nhắn được lưu trong hộp thư riêng của chủ trang.</p></aside><section><h2 class="mb-4">Gửi lời nhắn</h2><div id="response-alert" role="status" aria-live="polite" class="alert d-none"></div><form id="contact-form" method="post" action="/api/SystemMetrics/contact" novalidate>@Html.AntiForgeryToken()
+<div class="mb-4"><label for="input-name">Tên của bạn</label><input id="input-name" maxlength="100" autocomplete="name" aria-describedby="error-name" placeholder="Nguyễn Thị Ánh Tuyết" required /><div id="error-name" class="invalid-feedback text-danger"></div></div>
+<div class="mb-4"><label for="input-email">Email để mình hồi âm</label><input id="input-email" type="email" maxlength="254" autocomplete="email" aria-describedby="error-email" placeholder="ban@example.com" required /><div id="error-email" class="invalid-feedback text-danger"></div></div>
+<div class="mb-4"><label for="input-message">Bạn muốn chia sẻ điều gì?</label><textarea id="input-message" rows="6" maxlength="5000" aria-describedby="message-help error-message" required></textarea><small id="message-help" class="text-muted">Từ 10 đến 5.000 ký tự.</small><div id="error-message" class="invalid-feedback text-danger"></div></div>
+<button type="submit" class="btn" id="btn-submit"><span id="btn-text">Gửi lời nhắn →</span><span id="btn-spinner" class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span></button>
+</form></section></div>
 @section Scripts {
     <script>
         const form = document.getElementById('contact-form');

@@ -53,6 +53,13 @@ namespace MyPortfolio.Web.Pages.Portfolio
 
         public async Task<IActionResult> OnPostAsync()
         {
+            // Các giá trị này được bổ sung sau bước kiểm tra biểu mẫu.
+            if (string.IsNullOrWhiteSpace(PortfolioItem.ProjectUrl))
+            {
+                PortfolioItem.ProjectUrl = string.Empty;
+                ModelState.Remove("PortfolioItem.ProjectUrl");
+            }
+            ModelState.Remove("PortfolioItem.ImageUrl");
             if (!ModelState.IsValid) return Page();
 
             // 1. Lấy record gốc từ Database để so sánh và cập nhật an toàn (Tránh user fake ID)

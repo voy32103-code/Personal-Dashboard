@@ -233,6 +233,7 @@ app.UseStaticFiles(new StaticFileOptions
         }
     }
 });
+app.UseStatusCodePagesWithReExecute("/Status", "?code={0}");
 app.UseRouting();
 app.UseRateLimiter();
 // Gỡ bỏ UseResponseCaching: Không có tác dụng vì Razor Pages luôn kèm Set-Cookie (XSRF-TOKEN) khiến middleware từ chối cache.

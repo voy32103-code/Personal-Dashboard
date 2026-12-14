@@ -4,49 +4,20 @@
     ViewData["Title"] = "Chỉnh Sửa Dự Án";
 }
 
-<div class="container text-white mt-4" style="max-width: 900px;">
-    <h2 class="fw-bold mb-4">✏️ Chỉnh Sửa Bài Hát</h2>
+<div class="nr-editor">
+    <span class="nr-eyebrow">BÀN BIÊN TẬP / CHỈNH SỬA</span><h1>Chăm chút lại nội dung</h1><p class="text-muted">Giữ lại một dự án hay, một bản nhạc hoặc cả hai.</p>
 
     <div asp-validation-summary="All" class="text-danger mb-3 bg-dark p-3 rounded border border-danger"></div>
 
-    <form method="post" enctype="multipart/form-data" class="bg-dark p-4 rounded shadow">
+    <form method="post" enctype="multipart/form-data" class="nr-editor-form">
         <input type="hidden" asp-for="PortfolioItem.Id" />
         <input type="hidden" asp-for="PortfolioItem.ImageUrl" />
         <input type="hidden" asp-for="PortfolioItem.AudioUrl" />
         <input type="hidden" asp-for="PortfolioItem.CreatedDate" />
 
-        <!-- Thông tin cơ bản -->
-        <div class="mb-3">
-            <label asp-for="PortfolioItem.Title" class="form-label fw-bold">
-                <i class="fas fa-music"></i> Tên Bài Hát
-            </label>
-            <input asp-for="PortfolioItem.Title"
-                   class="form-control bg-secondary text-white border-0"
-                   placeholder="Nhập tên bài hát..." />
-            <span asp-validation-for="PortfolioItem.Title" class="text-danger"></span>
-        </div>
+        <partial name="_ItemFields" for="PortfolioItem" />
 
-        <div class="mb-3">
-            <label asp-for="PortfolioItem.Artist" class="form-label fw-bold">
-                <i class="fas fa-user"></i> Ca Sĩ / Nghệ Sĩ
-            </label>
-            <input asp-for="PortfolioItem.Artist"
-                   class="form-control bg-secondary text-white border-0"
-                   placeholder="Nhập tên ca sĩ..." />
-            <span asp-validation-for="PortfolioItem.Artist" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="PortfolioItem.Description" class="form-label fw-bold">
-                <i class="fas fa-align-left"></i> Mô Tả Ngắn
-            </label>
-            <input asp-for="PortfolioItem.Description"
-                   class="form-control bg-secondary text-white border-0"
-                   placeholder="Mô tả ngắn gọn về bài hát..." />
-            <span asp-validation-for="PortfolioItem.Description" class="text-danger"></span>
-        </div>
-
-        <!-- Lyrics Section -->
+        <h2 class="h5 mt-4 mb-4">02 / Lời bài hát</h2>
         <div class="mb-4">
             <label class="form-label fw-bold">
                 <i class="fas fa-file-alt"></i> Lời Bài Hát
@@ -100,7 +71,7 @@ Hoặc upload file LRC ở trên"></textarea>
             </div>
         </div>
 
-        <!-- Files Upload -->
+        <h2 class="h5 mt-4 mb-4">03 / Media &amp; liên kết</h2>
         <div class="row mb-4">
             <!-- Image Upload -->
             <div class="col-md-6 mb-3">
@@ -191,7 +162,7 @@ Hoặc upload file LRC ở trên"></textarea>
         </div>
 
         <!-- Action Buttons -->
-        <div class="d-flex gap-2 flex-wrap">
+        <div class="nr-form-actions">
             <button type="submit" class="btn btn-success btn-lg rounded-pill px-5 fw-bold">
                 <i class="fas fa-save"></i> Lưu Thay Đổi
             </button>
@@ -222,7 +193,7 @@ Hoặc upload file LRC ở trên"></textarea>
                 updateLyricsInfo();
 
                 // Show success message
-                alert('✅ File LRC đã được tải lên và làm sạch thành công!\n\n' +
+                window.showToast('✅ File LRC đã được tải lên và làm sạch thành công!\n\n' +
                       'Tổng số dòng: ' + cleanedLyrics.split('\n').length);
             };
             reader.readAsText(file);
@@ -251,13 +222,14 @@ Hoặc upload file LRC ở trên"></textarea>
             const artist = artistInput ? artistInput.value.trim() : '';
 
             if (!title) {
-                alert('⚠️ Vui lòng nhập Tên Bài Hát trước khi tìm kiếm lyrics!');
+                window.showToast('⚠️ Vui lòng nhập Tên Bài Hát trước khi tìm kiếm lyrics!');
                 if (titleInput) titleInput.focus();
                 return;
             }
 
             const btn = document.getElementById('btn-auto-lyrics');
             const originalHtml = btn.innerHTML;
+            const beforeLyrics = document.getElementById("lyrics-textarea").value;
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tìm...';
 
@@ -267,15 +239,16 @@ Hoặc upload file LRC ở trên"></textarea>
 
                 if (data.success && (data.syncedLyrics || data.plainLyrics)) {
                     const lyricsText = data.syncedLyrics || data.plainLyrics;
-                    document.getElementById('lyrics-textarea').value = lyricsText;
+                    if (document.getElementById("lyrics-textarea").value !== beforeLyrics) { window.showToast("Bạn đã sửa lời trong lúc tìm. Kết quả chưa được áp dụng.", "warning"); return; }
+                    document.getElementById("lyrics-textarea").value = lyricsText;
                     updateLyricsInfo();
-                    alert(`✅ Đã tìm thấy lyrics trên LRCLIB cho: "${data.trackName}" - ${data.artistName || 'Unknown'}!`);
+                    window.showToast(`✅ Đã tìm thấy lyrics trên LRCLIB cho: "${data.trackName}" - ${data.artistName || 'Unknown'}!`);
                 } else {
-                    alert('❌ Không tìm thấy lyrics trên LRCLIB. Bạn có thể tự upload file .lrc hoặc nhập thủ công.');
+                    window.showToast('❌ Không tìm thấy lyrics trên LRCLIB. Bạn có thể tự upload file .lrc hoặc nhập thủ công.');
                 }
             } catch (err) {
                 console.error(err);
-                alert('❌ Lỗi kết nối đến dịch vụ lyrics.');
+                window.showToast('❌ Lỗi kết nối đến dịch vụ lyrics.');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;

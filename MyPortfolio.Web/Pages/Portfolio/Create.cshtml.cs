@@ -45,6 +45,13 @@ namespace MyPortfolio.Web.Pages.Portfolio
 
         public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
         {
+            // Các giá trị này được bổ sung sau bước kiểm tra biểu mẫu.
+            if (string.IsNullOrWhiteSpace(PortfolioItem.ProjectUrl))
+            {
+                PortfolioItem.ProjectUrl = string.Empty;
+                ModelState.Remove("PortfolioItem.ProjectUrl");
+            }
+            ModelState.Remove("PortfolioItem.ImageUrl");
             if (!ModelState.IsValid) return Page();
 
             // Danh sách file đã upload để dọn dẹp (Rollback) nếu DB lưu thất bại
@@ -66,7 +73,7 @@ namespace MyPortfolio.Web.Pages.Portfolio
                 }
                 else
                 {
-                    PortfolioItem.ImageUrl = "/images/no-image.png";
+                    PortfolioItem.ImageUrl = "/night-radio/cover.svg";
                 }
 
                 if (AudioUpload != null)

@@ -22,10 +22,11 @@ function player() {
         pause() { this.paused = true; }
     };
     const dummy = () => ({
-        dataset: {}, style: { display: 'none' }, addEventListener: noop,
+        close: noop, replaceChildren: noop, dataset: {}, style: { display: 'none' }, addEventListener: noop,
         classList: { replace: noop, add: noop, remove: noop }
     });
     const document = {
+        body: { classList: { toggle: noop } },
         querySelector: dummy,
         getElementById: id => id === 'audio-player' ? audio : dummy(),
         addEventListener: noop
