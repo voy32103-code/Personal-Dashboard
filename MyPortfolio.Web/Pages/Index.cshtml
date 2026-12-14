@@ -10,23 +10,33 @@
 @if (!isLibrary && string.IsNullOrWhiteSpace(Model.SearchString))
 {
 <section class="nr-hero">
- <div><span class="nr-eyebrow">PORTFOLIO & NHỮNG BẢN NHẠC</span><h1>Ý tưởng mới.<br/><em>Những đêm dài.</em></h1><p>Chào bạn, mình là Võ Hưng Yên. Ghé góc làm việc của mình, khám phá những dự án và chọn một bản nhạc cho đêm nay.</p><div class="d-flex gap-3 flex-wrap"><a class="btn" href="#collection">Khám phá dự án ↓</a><a class="btn btn-secondary" href="/Profile">Về mình ↗</a></div></div>
- <figure class="nr-hero-art m-0"><img class="nr-art" src="/night-radio/room.svg" alt="Góc làm việc yên tĩnh, đèn bàn ấm, cassette tím và mèo cam bên cửa sổ mưa" /></figure>
+ <div class="nr-welcome">
+   <span class="nr-eyebrow"><i aria-hidden="true"></i> VÕ HƯNG YÊN &nbsp; / &nbsp; .NET DEVELOPER</span>
+   <h1>Chào <span data-guest>bạn</span>,<br/>mình là <em>Yên.</em> <svg aria-hidden="true" viewBox="0 0 16 14"><path fill="currentColor" d="M2 0h4v2h4V0h4v2h2v6h-2v2h-2v2h-2v2H6v-2H4v-2H2V8H0V2h2z"/><path fill="#fff7ed" d="M2 2h3v2H2z"/></svg></h1>
+   <p>Đây là góc nhỏ của mình, nơi mình lưu những dự án đã làm và những bản nhạc nghe lúc viết code.</p>
+   <div class="d-flex gap-3 flex-wrap">
+     <a class="btn" href="#collection">Khám phá <span aria-hidden="true">↓</span></a>
+     <a class="btn btn-secondary" href="/Profile">Về mình <span aria-hidden="true">↗</span></a>
+   </div>
+ </div>
+ <partial name="_NightScene" model='@("hero")' />
 </section>
 }
 else
 {
-<header class="nr-page-head"><div><span class="nr-eyebrow">@(isLibrary ? "SIDE B / BỘ SƯU TẬP" : "KHÁM PHÁ / TÌM KIẾM")</span><h1>@ViewData["Title"]</h1><p>@(isLibrary ? "Những bài hát và dự án do chủ trang chọn. Kéo để sắp xếp theo cách của bạn." : "Tìm lại một giai điệu, một ý tưởng hoặc một dự án.")</p></div><img class="nr-small-art nr-art" src="/night-radio/room.svg" alt="" /></header>
+<header class="nr-page-head"><div><span class="nr-eyebrow">@(isLibrary ? "SIDE B / BỘ SƯU TẬP" : "KHÁM PHÁ / TÌM KIẾM")</span><h1>@ViewData["Title"]</h1><p>@(isLibrary ? "Những bài hát và dự án do chủ trang chọn. Kéo để sắp xếp theo cách của bạn." : "Tìm lại một giai điệu, một ý tưởng hoặc một dự án.")</p></div><img class="nr-small-art nr-art" data-scene-poster src="/night-radio/room.svg" alt="" /></header>
 }
 @if(TempData["ErrorMessage"] != null){<div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>}
+<section id="collection" class="@(isLibrary ? "nr-shelf" : "")" aria-label="Danh sách dự án và bài hát">
+<div class="nr-collection-head">
+ <h2>@(isLibrary ? "Trên kệ băng của Yên" : "Nhạc & dự án") <small>@Model.Projects.Count</small></h2>
 <form method="get" class="nr-search" role="search">
  <label for="search" class="visually-hidden">Tìm dự án, bài hát hoặc nghệ sĩ</label>
  <input id="search" type="search" name="SearchString" value="@Model.SearchString" placeholder="Tìm dự án, bài hát, nghệ sĩ…" />
  <input type="hidden" name="Mode" value="@Model.Mode" /><button class="btn" type="submit">Tìm kiếm</button>
  @if(!string.IsNullOrEmpty(Model.SearchString)){<a href="@(isLibrary ? "/?Mode=library" : "/")">Xóa tìm kiếm</a>}
 </form>
-<section id="collection" class="@(isLibrary ? "nr-shelf" : "")" aria-label="Danh sách dự án và bài hát">
-<div class="nr-section-head"><h2>@(isLibrary ? "Trên kệ băng của Yên" : "Một vài điều mình làm")</h2><p>@Model.Projects.Count mục · @(isLibrary ? "Bộ sưu tập của chủ trang" : "Dự án, giai điệu và nhiều hơn thế")</p></div>
+</div>
 @if(!Model.Projects.Any()){
 <div class="nr-empty"><span class="nr-eyebrow">KỆ BĂNG ĐANG YÊN TĨNH</span><h2>@(string.IsNullOrWhiteSpace(Model.SearchString) ? "Chưa có mục nào ở đây" : "Chưa tìm thấy kết quả")</h2><p>Thử từ khóa khác hoặc ghé lại những dự án trên trang Khám phá.</p><a class="btn" href="/">Về Khám phá</a></div>
 }

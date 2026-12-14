@@ -1,4 +1,4 @@
 @page
 @model ErrorModel
 @{ViewData["Title"]="Tín hiệu tạm gián đoạn";}
-<section class="nr-status"><img src="/night-radio/room.svg" class="nr-art" alt="" /><span class="nr-eyebrow">TÍN HIỆU TẠM GIÁN ĐOẠN</span><h1>Mình sẽ thử lại nhé?</h1><p>Trang chưa xử lý được yêu cầu của bạn. Bạn có thể quay về góc làm việc hoặc thử lại sau.</p>@if(Model.ShowRequestId){<p class="small text-muted">Mã yêu cầu · @Model.RequestId</p>}<a class="btn" href="/">Về trang chủ</a><a class="btn btn-secondary" href="/Contact">Báo sự cố</a></section>
+<section class="nr-status"><img data-scene-poster src="/night-radio/room.svg" class="nr-art" alt="" /><span class="nr-eyebrow">TÍN HIỆU TẠM GIÁN ĐOẠN</span><h1>Mình sẽ thử lại nhé?</h1><p>Trang chưa xử lý được yêu cầu của bạn. Bạn có thể quay về góc làm việc hoặc thử lại sau.</p>@if(Model.ShowRequestId){<p class="small text-muted">Mã yêu cầu · @Model.RequestId</p>}<a class="btn" href="/">Về trang chủ</a><a class="btn btn-secondary" href="/Contact">Báo sự cố</a></section>

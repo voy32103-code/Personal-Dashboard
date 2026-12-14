@@ -9,7 +9,15 @@
 <head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@ViewData["Title"] · Võ Hưng Yên / Night Radio</title>
-<meta name="theme-color" content="#181125" />
+<meta name="theme-color" content="#141124" />
+<script id="nr-restore-theme">
+  // Apply the last palette before first paint, even on pages without a hero.
+  try {
+    const scene = localStorage.getItem("nightRadio.scene.v1");
+    if (["rain", "citypop", "shanghai", "sunset", "moon"].includes(scene))
+      document.documentElement.dataset.theme = scene;
+  } catch { /* Private browsing. */ }
+</script>
 <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
 
 <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -19,7 +27,30 @@
 <body class="nr" data-page="@(currentPage)" data-owner="@owner.ToString().ToLowerInvariant()">
 <a class="skip-link" href="#content">Đến nội dung</a>
 <header class="nr-header">
- <a class="nr-brand" href="/"><span class="nr-brand-icon" aria-hidden="true">▥</span><span>VÕ HƯNG YÊN<small>PORTFOLIO / NIGHT RADIO</small></span></a>
+ <a class="nr-brand" href="/">
+   <svg aria-hidden="true" viewBox="0 0 44 44" width="44" height="44" shape-rendering="crispEdges">
+     <path fill="var(--nr-peach)" d="M4 8h36v3h3v24h-3v3H4v-3H1V11h3z"/>
+     <path fill="var(--nr-ink)" d="M6 13h32v16H6zM11 32h22v3H11z"/>
+     <path fill="var(--nr-mint)" d="M10 17h8v8h-8zm16 0h8v8h-8z"/>
+     <path fill="var(--nr-ink)" d="M12 19h4v4h-4zm16 0h4v4h-4z"/>
+     <path fill="var(--nr-peach)" d="M18 21h8v2h-8z"/>
+   </svg>
+   <span>Night Radio<small>Võ Hưng Yên</small></span>
+ </a>
+ <div class="nr-personal">
+   <button type="button" class="nr-theme-trigger" popovertarget="nr-themes" aria-label="Đổi cảnh và cá nhân hóa">
+      <i aria-hidden="true"></i><span data-theme-title>Đổi cảnh</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+   </button>
+   <div popover id="nr-themes" aria-label="Cá nhân hóa">
+      <div class="nr-preferences-head"><strong>Góc của bạn</strong><button type="button" popovertarget="nr-themes" popovertargetaction="hide" aria-label="Đóng tùy chỉnh">×</button></div>
+      <partial name="_NightScene" model='@("menu")' />
+      <form id="nr-greeting" autocomplete="off">
+        <label for="nr-nickname">Mình gọi bạn là gì?</label>
+        <div><input type="text" id="nr-nickname" maxlength="16" placeholder="Biệt danh" /><button class="btn" type="submit">Lưu</button></div>
+        <small role="status">Chỉ lưu trên trình duyệt này. Để trống để xóa.</small>
+      </form>
+   </div>
+ </div>
  <button class="nr-menu" type="button" aria-label="Mở điều hướng" aria-expanded="false" aria-controls="site-nav">☰</button>
  <nav id="site-nav" aria-label="Điều hướng chính">
  @foreach (var entry in new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", library), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
@@ -40,7 +71,7 @@
 <main class="main-view" id="content" tabindex="-1">@RenderBody()</main>
 <footer class="nr-footer"><span>Võ Hưng Yên <span aria-hidden="true">✦</span> Những ý tưởng thức cùng đêm.</span><a href="/Privacy">Quyền riêng tư</a><button type="button" data-open-radio>Mở radio ↗</button></footer>
 <section class="player-bar" aria-label="Máy phát nhạc">
- <div class="nr-room"><img src="/night-radio/room.svg" alt="Góc làm việc pixel bên cửa sổ đêm mưa, mèo ngủ và máy cassette" /><span>GÓC NHẠC CỦA YÊN</span></div>
+ <div class="nr-room"><partial name="_NightScene" model='@("radio")' /><span data-theme-title>GÓC NHẠC CỦA YÊN</span></div>
  <div class="nr-deck">
  <div class="nr-deck-caption"><span>NIGHT RADIO <span class="nr-dot">●</span></span><button type="button" class="btn-control" data-open-radio aria-expanded="false" aria-label="Mở rộng máy cassette">↗</button><button type="button" class="nr-close btn-control" data-close-radio aria-label="Thu nhỏ máy phát">×</button></div>
  <div class="nr-track"><img id="current-img" src="/night-radio/cover.svg" alt="Ảnh bìa đang phát" /><div id="song-info"><div id="current-title">Một chút nhạc cho đêm nay</div><div id="current-desc">Chọn một bài trên kệ băng</div></div><div class="equalizer-wave" id="player-equalizer" style="display:none"><span></span><span></span><span></span><span></span></div></div>
@@ -96,8 +127,8 @@
 
         // Fix 2: Gộp 2 window.addEventListener("load") thành 1
         window.addEventListener("load", function () {
-            if (isRepeat)  repeatBtn.style.color  = "#1db954";
-            if (isShuffle) shuffleBtn.style.color = "#1db954";
+            if (isRepeat)  repeatBtn.style.color  = "var(--nr-mint)";
+            if (isShuffle) shuffleBtn.style.color = "var(--nr-mint)";
             volumeSlider.value = initialVolume;
             setVolume(initialVolume);
         });
@@ -409,13 +440,13 @@
         function toggleShuffle() {
             isShuffle = !isShuffle;
             savePreference("shuffleMode", isShuffle);
-            shuffleBtn.style.color = isShuffle ? "#1db954" : "#b3b3b3";
+            shuffleBtn.style.color = isShuffle ? "var(--nr-mint)" : "var(--nr-muted)";
         }
 
         function toggleRepeat() {
             isRepeat = !isRepeat;
             savePreference("repeatMode", isRepeat);
-            repeatBtn.style.color = isRepeat ? "#1db954" : "#b3b3b3";
+            repeatBtn.style.color = isRepeat ? "var(--nr-mint)" : "var(--nr-muted)";
         }
 
         // ==========================================
@@ -598,6 +629,7 @@
     </script>
 
     <script src="~/js/night-radio.js" asp-append-version="true"></script>
+    <script src="~/js/night-scenes.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

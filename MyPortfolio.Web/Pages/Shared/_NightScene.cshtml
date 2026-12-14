@@ -1,0 +1,31 @@
+@model string
+@{
+    var menu = Model == "menu";
+    var scenes = new[] {
+        ("rain", "Mưa tím", "Mưa"),
+        ("citypop", "Night City Pop", "City Pop"),
+        ("shanghai", "Thượng Hải", "Thượng Hải"),
+        ("sunset", "Hoàng hôn", "Chiều"),
+        ("moon", "Vườn trăng", "Trăng")
+    };
+}
+<figure class="nr-scene @(Model == "hero" ? "nr-hero-art" : "") m-0" data-night-scene="@Model">
+    @if (!menu)
+    {
+        <div class="nr-scene-canvas" role="img" aria-label="Căn phòng đêm mưa, đèn bàn và mèo ngủ bên cửa sổ">
+            <img src="~/night-radio/room.svg" class="nr-art" alt="" />
+        </div>
+    }
+    <figcaption class="nr-scene-toolbar">
+        <div class="nr-scene-options" role="group" aria-label="Chọn giao diện">
+            @foreach (var (key, title, shortTitle) in scenes)
+            {
+                <button type="button" data-scene-choice="@key" aria-pressed="@(key == "rain" ? "true" : "false")" aria-label="@title" title="@title" disabled>
+                    <i aria-hidden="true"></i><b>@title</b><small>@shortTitle</small>
+                </button>
+            }
+        </div>
+        <button type="button" data-scene-motion aria-pressed="true" aria-label="Tạm dừng chuyển động cảnh" title="Tạm dừng chuyển động cảnh" disabled>Ⅱ</button>
+        <span class="nr-scene-status visually-hidden" role="status" aria-live="polite"></span>
+    </figcaption>
+</figure>

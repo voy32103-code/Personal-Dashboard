@@ -143,14 +143,6 @@
   document.addEventListener("visibilitychange", () =>
     document.body.classList.toggle("motion-paused", document.hidden),
   );
-  const roomObserver = new IntersectionObserver((entries) =>
-    entries.forEach((entry) =>
-      entry.target.classList.toggle("motion-paused", !entry.isIntersecting),
-    ),
-  );
-  document
-    .querySelectorAll(".nr-hero-art")
-    .forEach((el) => roomObserver.observe(el));
   function renderQueue() {
     const target = document.getElementById("nr-queue-list");
     target.replaceChildren();

@@ -2,7 +2,7 @@
 @model MyPortfolio.Web.Pages.LoginModel
 @{ViewData["Title"]="Đăng nhập";}
 <div class="nr-login">
-<aside><span class="nr-eyebrow">ĐÈN BÊN CỬA SỔ</span><h1>Chào bạn.<br/>Mời vào góc nhỏ.</h1><p class="text-muted">Đăng nhập để tiếp tục công việc. Âm nhạc và những dự án vẫn chờ bạn ở đây.</p><img class="nr-art" src="/night-radio/window.svg" alt="Cửa sổ mưa và ánh đèn trong căn phòng pixel" /></aside>
+<aside><span class="nr-eyebrow">ĐÈN BÊN CỬA SỔ</span><h1>Chào bạn.<br/>Mời vào góc nhỏ.</h1><p class="text-muted">Đăng nhập để tiếp tục công việc. Âm nhạc và những dự án vẫn chờ bạn ở đây.</p><img class="nr-art" data-scene-poster src="/night-radio/room.svg" alt="Cửa sổ mưa và ánh đèn trong căn phòng pixel" /></aside>
 <section><h2 class="mb-4">Đăng nhập</h2>
 <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
