@@ -150,7 +150,8 @@ body.nr .studio-room .key:focus-visible {
   background: url(study.webp) center/100% 100%;
 }
 .study-art.custom-lamp {
-  background-image: url(shelf.webp);
+  /* Keep the room behind the animated layers while the alternate scene loads. */
+  background-image: url(shelf.webp), url(study.webp);
 }
 .study-art .chair {
   clip-path: polygon(
