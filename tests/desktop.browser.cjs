@@ -12,6 +12,7 @@ const sizes = [
 const routes = {
   "/": ".hero-actions",
   "/?Mode=library": ".shelf-head",
+  "/?SearchString=MCK": ".results .shelf-search button",
   "/Profile": ".bio-actions",
   "/Contact": "#btn-submit",
   "/Login": ".nr-login form:not(.external) button[type=submit]",
@@ -45,6 +46,14 @@ async function check(page, route, selector) {
     const header = await page.locator(".nr-header").boundingBox();
     assert.ok(dock && dock.y + dock.height <= height + 1 && dock.x >= 0 &&
       dock.x + dock.width <= width + 1, label + " player bounds");
+    if (route.includes("SearchString")) {
+      const lines = await page.locator(selector + " span").evaluate(span => {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        return range.getClientRects().length;
+      });
+      assert.equal(lines, 1, label + " search label wrapped");
+    }
     for (const target of targets) {
       const box = await page.locator(target).first().boundingBox();
       assert.ok(box && box.y >= header.y + header.height - 1 && box.y + box.height <= dock.y + 1 &&

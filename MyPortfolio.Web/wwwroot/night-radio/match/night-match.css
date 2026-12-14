@@ -4140,12 +4140,20 @@ body.nr.radio-open .player-bar .nr-queue .queue-head button {
   .nr .mast-library h1, .nr .mast-search h1 { font-size: clamp(30px, min(3.6vw, 5.5dvh), 60px); }
   .nr .shelf .shelf-card .cover-link { width: clamp(58px, min(7vw, 10dvh), 116px); }
   .nr .shelf .shelf-card { padding-inline: min(4vw, 68px); }
+  .nr .results .shelf-search button {
+    flex: 0 0 104px;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+  .nr .results .shelf-search a { right: 120px; }
+  .nr .results .shelf-card { padding-block: clamp(4px, .75dvh, 8px); }
+  .nr .results .cover-link { width: clamp(48px, 8.6dvh, 84px); }
   .nr .detail-layout { gap: min(4vw, 70px); align-items: start; padding-top: 0; }
   .nr .detail-layout .album { max-width: calc(var(--stage) - 104px); width: 95%; margin: 12px auto; }
   .nr .detail-layout.project .album { max-width: calc((var(--stage) - 90px) * 1.48); }
   .nr .detail-copy h1, .nr .bio-name h1 { font-size: clamp(32px, min(4vw, 5.6dvh), 64px); margin-block: 1dvh; }
   .nr .track-details, .nr .nr-detail-actions { margin-block: 1.2dvh; }
-  .nr .nr-lyrics { max-height: clamp(124px, var(--stage) - 41dvh, 400px); }
+  .nr .nr-lyrics { max-height: clamp(124px, var(--stage) - 45dvh - 54px, 400px); }
   .nr .bio {
     gap: var(--space) min(4vw, 60px);
     padding-block: var(--space);
