@@ -1498,3 +1498,45 @@ body.nr .studio-room .key:focus-visible {
   .studio-room .samples button { height: 52px; }
   .studio-room .board .tones button { width: 36px; height: 36px; }
 }
+
+/* Keep controls in the visible part of short landscape windows. */
+@media (min-width: 881px) and (max-height: 535px) {
+  .studio-room .board { margin-block: 8px; padding: 8px; }
+  .studio-room .mochi .meter { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; }
+  .studio-room .mochi .key img { width: clamp(28px, 9dvh, 44px); }
+  .studio-room .board .tabs button { min-height: 36px; }
+  .studio-room .board h1 a { min-height: 28px; }
+  .studio-room .board .actions { margin-top: 5px; }
+  .studio-room .files article, .studio-room .files nav { padding: 5px; }
+  .studio-room .files h2 { font-size: 18px; padding-bottom: 3px; margin-bottom: 3px; }
+  .studio-room .files .actions { margin-top: 4px; gap: 4px; }
+  .studio-room .files article img { width: 36%; }
+  #conversation { padding: 8px; }
+  #network { margin-block: 4px; }
+  #messages, #shared-queue { padding-top: 5px; }
+}
+@media (min-width: 881px) and (max-height: 465px) {
+  .studio-room { --frame: min(100%, var(--height) * 2.7); }
+  .studio-room .board { margin-block: 5px 9px; }
+  .studio-room .board h1 { margin-bottom: 2px; }
+  .studio-room .samples { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-block: 5px; }
+  .studio-room .samples button { height: 42px; }
+  .studio-room #selection { padding-top: 4px; margin-bottom: 4px; }
+  .studio-room .board .actions .key { min-height: 40px; padding-block: 5px; }
+  .studio-room .mochi .meter { margin-block: 1px; }
+  .studio-room .mochi #mood { padding-bottom: 3px; margin-bottom: 3px; }
+  .studio-room .mochi .board { border-width: 5px; }
+  .studio-room .screen { inset: 9% 14% 16%; }
+  .studio-room .screen h1, .studio-room .screen .status { padding-block: 2px; }
+  .studio-room .files nav a { padding: 5px; }
+  .studio-room .focus-space .board h2 { margin-block: 4px; padding-top: 4px; }
+  .focus-space .sound { min-height: 33px; margin-block: 1px; }
+  .focus-space .sound img { width: 30px; }
+  .focus-space .sound span { display: grid; grid-template-columns: 80px 1fr; align-items: center; }
+  .focus-space .sound input { min-width: 0; margin: 0; }
+  .focus-space .timer-keys { font-size: 12px; }
+  .focus-space .timer-keys .key { min-height: 34px; }
+  .studio-room .party-title { padding: 6px; max-width: 56%; }
+  .studio-room .party-title h1 { font-size: 18px; }
+  .studio-room .place.chosen { width: 260px; max-width: 45%; }
+}
