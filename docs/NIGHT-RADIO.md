@@ -6,9 +6,12 @@ Giao diện dùng Razor Pages hiện có. Không có SPA hay framework giao di�
 
 - `wwwroot/css/site.css` chứa nền tảng, component, trang, responsive và hỗ trợ giảm chuyển động. Tên biến bắt đầu bằng `--nr-`.
 - `Pages/Shared/_Layout.cshtml` chứa shell, audio và logic phát hiện có. `wwwroot/js/night-radio.js` bổ sung menu, dialog, queue và accessibility.
-- `Pages/Portfolio/_ItemFields.cshtml` dùng chung ba trường thông tin chính, giữ prefix `PortfolioItem`.
+- `Pages/Portfolio/_ItemFields.cshtml` dùng chung ba tab Thông tin, Tệp & liên kết, Lời bài hát cho Create và Edit. Các trường dữ liệu giữ prefix `PortfolioItem`. `ImageUpload` và `AudioUpload` vẫn thuộc PageModel. `wwwroot/js/item-editor.js` chuyển đến tab có lỗi và bỏ qua phản hồi tìm lời khi nội dung đã đổi.
 - `Areas/Identity/Pages/_Layout.cshtml` đưa các trang tài khoản do Identity sinh vào cùng hệ thống giao diện.
-- `wwwroot/night-radio/` chứa SVG pixel tự dựng, ảnh bìa dự phòng và VT323 kèm giấy phép OFL. Kit được mô tả trong prompt không hiện diện khi triển khai.
+- `wwwroot/night-radio/art/` chứa A01 nguyên bản và các vùng tranh không chữ tách từ bộ NightRadioRefs. Trang chủ dùng A01, Kệ băng dùng `ke-bang.png`, Liên hệ dùng `thu-tay.png` và `thu-tay-mobile.png`. Ảnh dự án, bìa bài và ảnh hồ sơ ưu tiên dữ liệu hiện có.
+- `wwwroot/night-radio/match/` chứa bản PNG gốc 941 × 1672 và phông RoomPixel. `night-match.css` nạp sau các stylesheet chung. Các vùng ảnh dùng chung một tệp nền. Phần minh họa lấy dải Y 64–938, vỏ màn hình 938–1109, băng 1109–1405, thanh thời gian 1405–1480 và cụm phím 1480–1672. Không thay ảnh bằng tệp có tỉ lệ khác.
+- Màn hình bài hát, tiêu đề, tim và dòng thời gian được cập nhật từ player hiện có. Trạng thái phát dùng `data-nrx-playing`, thanh tua dùng `--nrx-position`. Khi chưa có dữ liệu yêu thích, màn hình hiển thị bìa. Với bài đã biết trạng thái, khách thấy biểu tượng, chủ trang dùng nút cập nhật theo quyền hiện có.
+- `night-match.js` điều khiển ngăn phụ trên màn hình hẹp hoặc dọc. Escape đóng ngăn trước khi thu nhỏ máy. Tên quá dài được thu nhỏ rồi cuộn và vẫn có thể đọc trong hàng đợi. Bật giảm chuyển động để dừng hiệu ứng.
 
 ## Quy ước
 
@@ -16,13 +19,15 @@ Mưa tím là giao diện mặc định. Bốn biến thể dùng cùng biến C
 
 | Chủ đề | Khóa | Nền | Bề mặt | Nút chính | Điểm nhấn |
 |---|---|---|---|---|---|
-| Mưa tím | rain | #141124 | #211E38 | #FFB79F | #C1B0FF |
+| Mưa tím | rain | #351637 | #3C1C40 | #FF9A88 | #A9D8BD |
 | Night City Pop | citypop | #080F2C | #111F49 | #FF97CF | #66EBFC |
 | Thượng Hải | shanghai | #1C1017 | #311C23 | #FF8975 | #FFCF81 |
 | Hoàng hôn | sunset | #231621 | #382433 | #FFC481 | #F6A8C2 |
 | Vườn trăng | moon | #081923 | #112D38 | #7FE6CB | #93CCFF |
 
-Dùng VT323 cục bộ cho nhận diện, nhãn và đồng hồ. Tiêu đề, đoạn văn và biểu mẫu dùng Segoe UI hoặc Arial. Viền focus rộng 3 px, cách phần tử 4 px. Các chuyển đổi màu và ánh sáng kéo dài tối đa 500 ms và tắt khi hệ thống yêu cầu giảm chuyển động.
+Dùng RoomPixel cục bộ cho tên máy, tiêu đề và đồng hồ mở rộng. Đoạn văn và biểu mẫu dùng phông sans-serif hệ thống. Viền focus nằm trong phím để tránh bị cắt ở các góc. Các chuyển đổi màu và ánh sáng kéo dài tối đa 500 ms và tắt khi hệ thống yêu cầu giảm chuyển động.
+
+Phần giao diện ngoài máy đổi màu theo bảng trên. Vỏ máy mở rộng giữ màu gốc của tranh.
 
 Audio được quản lý một lần trong layout. Mở hoặc thu nhỏ cassette không tạo audio, kết nối hoặc lượt nghe mới. Các sự kiện phát nhận từ phòng không đi qua luồng đếm phát cục bộ. Trang chi tiết không tự phát khi truy cập.
 
@@ -34,11 +39,11 @@ Các lỗi form hiển thị ở trường và summary. Form tạo và sửa gi�
 
 `tests/night-radio.browser.cjs` kiểm tra shell, overflow, các trang công khai và Escape. Chạy với Playwright Core có sẵn trong môi trường kiểm thử, `NR_BASE_URL` là URL loopback và `NR_CHROME` là đường dẫn Chrome nếu khác mặc định. Script giới hạn máy chủ thử nghiệm ở localhost.
 
-Kiểm tra đầy đủ lần triển khai gồm PostgreSQL riêng, tài khoản khách/thường/chủ trang, 58 lượt mở trang và kích thước, SignalR hai phiên, đếm lượt nghe, liên hệ, tải CV và tạo/sửa/xóa dữ liệu thử. Không đưa dữ liệu thử vào mã giao diện.
+Kiểm tra đầy đủ lần triển khai gồm PostgreSQL riêng, tài khoản khách/thường/chủ trang, các màn hình ở 360×640, 390×844, 768×1024, 1280×720 và 1440×900, SignalR hai phiên, đếm lượt nghe, liên hệ, tải CV và tạo/sửa/xóa dữ liệu thử. Không đưa dữ liệu thử vào mã giao diện.
 
 ## Cảnh động và cá nhân hóa
 
-Năm tranh SVG trong `wwwroot/night-radio/scenes/` dùng các lớp riêng để chuyển động mưa, mây, tàu điện, thuyền, đèn lồng và mặt nước. Partial `_NightScene.cshtml` dùng chung cho trang chủ, menu cá nhân hóa và máy cassette. `night-scenes.js` chỉ điều khiển phần hiển thị, không can thiệp vào nhạc, hàng đợi hoặc SignalR.
+Cảnh mưa mặc định giữ nguyên tranh PNG và thêm chuyển động mưa trên ô kính. Bốn chủ đề khác ghép phần ngoại cảnh từ SVG vào vùng kính. Nội thất và vỏ máy vẫn dùng PNG gốc. Partial `_NightScene.cshtml` dùng chung cho trang chủ, menu cá nhân hóa và máy cassette. `night-scenes.js` chỉ điều khiển phần hiển thị, không can thiệp vào nhạc, hàng đợi hoặc SignalR.
 
 - Cảnh tải theo lựa chọn, dùng lại trong phiên trang. Khi tải lỗi, giữ tranh trước đó và cho phép thử lại. Mỗi bản SVG có tiền tố ID riêng cho các gradient.
 - Lưu tên cảnh bằng `nightRadio.scene.v1`, trạng thái chuyển động bằng `nightRadio.sceneMotion.v1`. Áp dụng bảng màu trước lần vẽ đầu tiên. Tạm dừng khi tab ẩn, tranh ngoài vùng nhìn hoặc người dùng chọn dừng. Tôn trọng `prefers-reduced-motion`.

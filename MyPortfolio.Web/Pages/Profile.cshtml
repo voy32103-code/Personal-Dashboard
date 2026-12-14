@@ -1,11 +1,42 @@
 @page
 @model MyPortfolio.Web.Pages.ProfileModel
-@{ ViewData["Title"]="Hồ sơ"; }
-<a class="nr-back" href="/">← Góc làm việc</a>
-<section class="nr-profile">
-<div><img class="nr-portrait" src="@((string.IsNullOrEmpty(Model.ProfileUser.AvatarPath) || Model.ProfileUser.AvatarPath == "/images/no-image.png") ? "/img/myimg.jpg" : Model.ProfileUser.AvatarPath.ToOptimizedCloudinaryUrl(400))" alt="Chân dung @Model.FullName" /><span class="nr-eyebrow mt-4">NGƯỜI ĐỨNG SAU NHỮNG DỰ ÁN</span><a href="https://github.com/voy32103-code" class="btn btn-secondary" target="_blank" rel="noopener">GitHub ↗</a></div>
-<div><span class="nr-eyebrow">HỒ SƠ / BÀN LÀM VIỆC CÁ NHÂN</span><h1>@Model.FullName</h1><p class="fs-5">@Model.Title</p><div class="d-flex gap-3 flex-wrap"><form method="post" asp-page-handler="DownloadCv"><button class="btn" type="submit">↓ Tải CV · PDF</button></form><a class="btn btn-secondary" href="/Contact">Gửi lời nhắn</a>@if(Model.HasIntro){<button type="button" class="btn btn-secondary" onclick="new Audio('/audio/intro.mp3').play().catch(()=>window.showToast('Chưa phát được giới thiệu. Hãy thử lại.'))">▶ Nghe giới thiệu</button>}</div>
-<div class="nr-section-head"><h2>Những công cụ mình dùng</h2></div>
-<div class="nr-skills">@foreach(var skill in Model.Skills){<article class="nr-skill"><h3 class="h6">@skill.Name</h3><p>@skill.Description</p><span class="clay-badge mt-3">@skill.Badge</span></article>}</div>
-<div class="nr-cv"><div><span class="nr-eyebrow">MANG THEO MỘT CHÚT THÔNG TIN</span><h2>Hẹn gặp ở dự án tiếp theo.</h2><p>CV đầy đủ và mã QR của mình, dành cho những cuộc trò chuyện mới.</p><p class="text-muted small">Đã ghi nhận @Model.ProfileUser.CvDownloadCount yêu cầu tải CV.</p></div><img src="/img/my-qr.png" alt="Mã QR CV Võ Hưng Yên" /></div>
-</div></section>
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Hosting
+@{
+    ViewData["Title"] = "Hồ sơ";
+    var avatar = Model.ProfileUser.AvatarPath;
+    if (string.IsNullOrWhiteSpace(avatar) || avatar == "/images/no-image.png"
+        || (avatar.StartsWith("/uploads/") && !Hosting.WebRootFileProvider.GetFileInfo(avatar.TrimStart('/')).Exists))
+    {
+        avatar = "/img/myimg.jpg";
+    }
+}
+<section class="bio">
+    <img class="nr-portrait machine-frame" src="@avatar.ToOptimizedCloudinaryUrl(800)" alt="Chân dung @Model.FullName" />
+    <div class="bio-name">
+        <span class="nr-eyebrow">Hồ sơ cá nhân</span>
+        <h1>@System.Globalization.CultureInfo.GetCultureInfo("vi-VN").TextInfo.ToTitleCase(Model.FullName.ToLowerInvariant())</h1>
+        @foreach(var line in Model.Title.Split('•')){<p>@line.Trim()</p>}
+    </div>
+    <div class="bio-actions">
+        <form method="post" asp-page-handler="DownloadCv"><button class="btn btn-secondary" type="submit"><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-down"/></svg> Tải CV</button></form>
+        <a href="https://github.com/voy32103-code" class="btn" target="_blank" rel="noopener">GitHub <svg class="nrx-icon" aria-hidden="true"><use href="#nrx-upRight"/></svg></a>
+    </div>
+    <div class="tools">
+        <h2>Công cụ mình dùng</h2>
+        <div class="skills">
+            @foreach(var skill in Model.Skills){
+                <article><img src="/night-radio/art/skill-@(skill.Badge.ToLowerInvariant()).png" alt="" />
+                    <div><h3>@skill.Name</h3><p>@skill.Description</p></div>
+                </article>
+            }
+        </div>
+    </div>
+    <div class="bio-contact">
+        <a class="btn btn-secondary" href="/Contact">Gửi lời nhắn</a>
+        @if(Model.HasIntro){<button type="button" class="btn btn-secondary" onclick="new Audio('/audio/intro.mp3').play().catch(()=>window.showToast('Chưa phát được giới thiệu. Hãy thử lại.'))"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-play"/></svg> Nghe giới thiệu</button>}
+    </div>
+</section>
+<section class="nr-cv">
+    <div><h2>Mã QR CV</h2><p>Đã ghi nhận @Model.ProfileUser.CvDownloadCount yêu cầu tải CV.</p></div>
+    <img src="/img/my-qr.png" alt="Mã QR CV Võ Hưng Yên" />
+</section>

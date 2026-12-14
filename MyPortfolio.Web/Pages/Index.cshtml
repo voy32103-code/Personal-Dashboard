@@ -6,54 +6,92 @@
  var isLibrary = string.Equals(Model.Mode, "library", StringComparison.OrdinalIgnoreCase);
  ViewData["Title"] = isLibrary ? "Kệ băng yêu thích" : "Khám phá";
  var songDtos = Model.Projects.Select(p => new { audioUrl=p.AudioUrl, videoUrl=p.VideoUrl, title=p.Title, imageUrl=p.ImageUrl.ToOptimizedCloudinaryUrl(400), artist=p.Artist, id=p.Id, isFavorite=p.IsFavorite });
+    var searching = !string.IsNullOrWhiteSpace(Model.SearchString);
+    var back = isLibrary ? "/?Mode=library" : "/";
+    if (searching) ViewData["Title"] = "Kết quả tìm kiếm";
 }
-@if (!isLibrary && string.IsNullOrWhiteSpace(Model.SearchString))
+@if (searching)
 {
-<section class="nr-hero">
- <div class="nr-welcome">
-   <span class="nr-eyebrow"><i aria-hidden="true"></i> VÕ HƯNG YÊN &nbsp; / &nbsp; .NET DEVELOPER</span>
-   <h1>Chào <span data-guest>bạn</span>,<br/>mình là <em>Yên.</em> <svg aria-hidden="true" viewBox="0 0 16 14"><path fill="currentColor" d="M2 0h4v2h4V0h4v2h2v6h-2v2h-2v2h-2v2H6v-2H4v-2H2V8H0V2h2z"/><path fill="#fff7ed" d="M2 2h3v2H2z"/></svg></h1>
-   <p>Đây là góc nhỏ của mình, nơi mình lưu những dự án đã làm và những bản nhạc nghe lúc viết code.</p>
-   <div class="d-flex gap-3 flex-wrap">
-     <a class="btn" href="#collection">Khám phá <span aria-hidden="true">↓</span></a>
-     <a class="btn btn-secondary" href="/Profile">Về mình <span aria-hidden="true">↗</span></a>
-   </div>
- </div>
- <partial name="_NightScene" model='@("hero")' />
-</section>
+    <header class="mast mast-search">
+        <a href="@back" class="nr-back"><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-left"/></svg> @(isLibrary ? "Kệ băng" : "Khám phá")</a>
+        <h1>Kết quả tìm kiếm</h1>
+    </header>
+}
+else if (isLibrary)
+{
+    <header class="mast mast-library">
+        <h1>Kệ băng yêu thích</h1>
+        <p>Những bản nhạc và dự án mình chọn.</p>
+    </header>
 }
 else
 {
-<header class="nr-page-head"><div><span class="nr-eyebrow">@(isLibrary ? "SIDE B / BỘ SƯU TẬP" : "KHÁM PHÁ / TÌM KIẾM")</span><h1>@ViewData["Title"]</h1><p>@(isLibrary ? "Những bài hát và dự án do chủ trang chọn. Kéo để sắp xếp theo cách của bạn." : "Tìm lại một giai điệu, một ý tưởng hoặc một dự án.")</p></div><img class="nr-small-art nr-art" data-scene-poster src="/night-radio/room.svg" alt="" /></header>
+    <section class="nr-hero">
+        <div class="nr-welcome">
+            <span class="nr-eyebrow">VÕ HƯNG YÊN</span>
+            <h1>Ý tưởng mới.<br/><em>Những đêm dài.</em></h1>
+            <p>Lập trình viên .NET và những bản nhạc mình yêu.</p>
+            <div class="hero-actions">
+                <a class="btn" href="#collection">Khám phá dự án</a>
+                <button class="btn btn-secondary" type="button" data-open-radio><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-play"/></svg> Mở radio</button>
+            </div>
+        </div>
+        <partial name="_NightScene" model='@("hero")' />
+    </section>
 }
 @if(TempData["ErrorMessage"] != null){<div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>}
-<section id="collection" class="@(isLibrary ? "nr-shelf" : "")" aria-label="Danh sách dự án và bài hát">
-<div class="nr-collection-head">
- <h2>@(isLibrary ? "Trên kệ băng của Yên" : "Nhạc & dự án") <small>@Model.Projects.Count</small></h2>
-<form method="get" class="nr-search" role="search">
- <label for="search" class="visually-hidden">Tìm dự án, bài hát hoặc nghệ sĩ</label>
- <input id="search" type="search" name="SearchString" value="@Model.SearchString" placeholder="Tìm dự án, bài hát, nghệ sĩ…" />
- <input type="hidden" name="Mode" value="@Model.Mode" /><button class="btn" type="submit">Tìm kiếm</button>
- @if(!string.IsNullOrEmpty(Model.SearchString)){<a href="@(isLibrary ? "/?Mode=library" : "/")">Xóa tìm kiếm</a>}
-</form>
-</div>
+<section id="collection" class="@(searching ? "results" : isLibrary ? "shelf" : "discover")" aria-label="Danh sách dự án và bài hát">
+    <div class="shelf-head">
+        @if(!searching && !isLibrary){<h2>Mới trên kệ</h2>}
+        <form method="get" class="shelf-search" role="search">
+            <label for="search" class="visually-hidden">Tìm dự án, bài hát hoặc nghệ sĩ</label>
+            <input id="search" type="search" name="SearchString" value="@Model.SearchString" placeholder="@(isLibrary ? "Tìm trong kệ băng…" : "Tìm dự án, bài hát…")" />
+            <input type="hidden" name="Mode" value="@Model.Mode" />
+            <button type="submit" aria-label="Tìm kiếm" class="@(searching ? "btn" : "search-icon")">
+                @if(searching){<span>Tìm</span>}else{<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>}
+            </button>
+            @if(searching){<a href="@back" aria-label="Xóa tìm kiếm">×</a>}
+        </form>
+        @if(searching){<h2>@Model.Projects.Count kết quả</h2>}
+        @if(isLibrary){
+            <div class="shelf-filter" role="group" aria-label="Lọc kệ băng">
+                @foreach(var filter in new[]{("all","Tất cả"),("audio","Nhạc"),("project","Dự án")}){
+                    <button type="button" class="btn btn-secondary" data-filter="@filter.Item1" aria-pressed="@(filter.Item1 == "all" ? "true" : "false")">@filter.Item2</button>
+                }
+            </div>
+        }
+    </div>
+    <p id="filter-empty" class="nr-empty" role="status" hidden>Không có mục nào phù hợp với bộ lọc.</p>
 @if(!Model.Projects.Any()){
 <div class="nr-empty"><span class="nr-eyebrow">KỆ BĂNG ĐANG YÊN TĨNH</span><h2>@(string.IsNullOrWhiteSpace(Model.SearchString) ? "Chưa có mục nào ở đây" : "Chưa tìm thấy kết quả")</h2><p>Thử từ khóa khác hoặc ghé lại những dự án trên trang Khám phá.</p><a class="btn" href="/">Về Khám phá</a></div>
 }
-<div id="song-list" class="nr-list">
-@foreach(var item in Model.Projects){
-<div class="col" data-id="@item.Id">
-<article class="nr-card js-play-card" data-id="@item.Id">
- <div class="nr-card-top"><img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/night-radio/cover.svg" : item.ImageUrl.ToOptimizedCloudinaryUrl(400))" loading="lazy" alt="@item.Title" /></div>
- <div><span class="nr-eyebrow">@(string.IsNullOrEmpty(item.AudioUrl) ? "SỔ DỰ ÁN" : "BĂNG NHẠC")</span><h3><a href="/Portfolio/Details/@item.Id" class="stop-prop">@item.Title</a></h3><p>@(item.Artist ?? item.Description)</p></div>
- <div class="nr-card-actions">
- @if(!string.IsNullOrEmpty(item.AudioUrl)){<button class="btn nr-listen" type="button" data-play-id="@item.Id" aria-label="Nghe @item.Title">▶ Nghe</button>}
- <a href="/Portfolio/Details/@item.Id">Chi tiết ↗</a>
- @if(isOwner){<button class="nr-favorite stop-prop" type="button" aria-label="Đổi yêu thích cho @item.Title" aria-pressed="@item.IsFavorite.ToString().ToLowerInvariant()" onclick="toggleHeart(event,@item.Id,this)"><i class="@(item.IsFavorite ? "fas" : "far") fa-heart"></i></button><a href="/Portfolio/Edit?id=@item.Id" aria-label="Sửa @item.Title">Sửa</a>}
- else if(item.IsFavorite){<span class="nr-favorite" aria-label="Chủ trang yêu thích">♥</span>}
- </div>
-</article></div>
-}
+<div id="song-list" class="shelf-items">
+    @foreach(var item in Model.Projects)
+    {
+        var audioItem = !string.IsNullOrWhiteSpace(item.AudioUrl);
+        var fallback = audioItem ? "/night-radio/art/ke-bang.png" : "/night-radio/art/du-an-du-phong.png";
+        <div class="col" data-id="@item.Id" data-audio="@audioItem.ToString().ToLowerInvariant()" data-project="@((!audioItem || !string.IsNullOrWhiteSpace(item.ProjectUrl)).ToString().ToLowerInvariant())">
+            <article class="shelf-card js-play-card" data-id="@item.Id">
+                <a class="cover-link" href="/Portfolio/Details/@item.Id" tabindex="-1" aria-hidden="true"><img data-fallback="@fallback" src="@(string.IsNullOrWhiteSpace(item.ImageUrl) || item.ImageUrl == "/night-radio/cover.svg" ? fallback : item.ImageUrl.ToOptimizedCloudinaryUrl(400))" loading="lazy" alt="" /></a>
+                <div class="shelf-label">
+                    <h3><a href="/Portfolio/Details/@item.Id">@item.Title</a></h3>
+                    <p>@(audioItem ? item.Artist : "Dự án")</p>
+                </div>
+                @if(isOwner){
+                    <button class="nr-favorite stop-prop" type="button" aria-label="Đổi yêu thích cho @item.Title" aria-pressed="@item.IsFavorite.ToString().ToLowerInvariant()" onclick="toggleHeart(event,@item.Id,this)"><i class="@(item.IsFavorite ? "fas" : "far") fa-heart"></i></button>
+                    <a class="edit-link" href="/Portfolio/Edit?id=@item.Id" aria-label="Sửa @item.Title">Sửa</a>
+                }else if(item.IsFavorite && isLibrary){
+                    <span class="heart-pixel" role="img" aria-label="Chủ trang yêu thích"></span>
+                }
+                @if(audioItem){
+                    <button class="btn btn-secondary nr-listen" type="button" data-play-id="@item.Id" aria-label="Nghe @item.Title"><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-play"/></svg></button>
+                }
+                @if(!audioItem || searching){
+                    <a class="btn btn-secondary" href="/Portfolio/Details/@item.Id" aria-label="Chi tiết @item.Title"><svg class="nrx-icon" aria-hidden="true"><use href="@(audioItem ? "#nrx-right" : "#nrx-upRight")"/></svg></a>
+                }
+            </article>
+        </div>
+    }
 </div></section>
 @Html.AntiForgeryToken()
 @section Scripts {
@@ -67,44 +105,31 @@ else
                 @Json.Serialize(string.Equals(Model.Mode, "library", StringComparison.OrdinalIgnoreCase) ? "library" : "home"));
 
             document.querySelectorAll('[data-play-id]').forEach(button => {
-                button.addEventListener('click', () => { const song=allSongs.find(item=>item.id===Number(button.dataset.playId)); if(song)playMusic(song,allSongs); });
+                button.addEventListener('click', () => { const song=allSongs.find(item=>item.id===Number(button.dataset.playId)); if(song) playOrToggle(song, allSongs); });
             });
 
-            // --- 4. ĐỒNG BỘ TRẠNG THÁI BÀI HÁT ĐANG PHÁT LÊN THẺ (CARD) ---
-            function updateCardVisualStates(activeId, isPlaying) {
-                document.querySelectorAll('.js-play-card').forEach(function (card) {
-                    var cardId = parseInt(card.dataset.id);
-                    var eqBadge = card.querySelector('.card-eq-badge');
-                    var eqWave = card.querySelector('.equalizer-wave');
-
-                    if (cardId === activeId) {
-                        card.classList.add('is-playing-card');
-                        if (eqBadge) eqBadge.style.display = 'inline-flex';
-                        if (eqWave) {
-                            if (isPlaying) eqWave.classList.remove('paused');
-                            else eqWave.classList.add('paused');
-                        }
-                    } else {
-                        card.classList.remove('is-playing-card');
-                        if (eqBadge) eqBadge.style.display = 'none';
-                    }
-                });
+            const cards = [...document.querySelectorAll('#song-list > .col')];
+        document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
+            document.querySelectorAll('[data-filter]').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+            const kind = button.dataset.filter;
+            cards.forEach(card => card.hidden = kind !== 'all' && card.dataset[kind] !== 'true');
+            document.querySelector('#filter-empty').hidden = !cards.length || cards.some(card => !card.hidden);
+        }));
+        function updateCardVisualStates(activeId, isPlaying) {
+            for (const card of document.querySelectorAll('.js-play-card')) {
+                const button = card.querySelector('[data-play-id]');
+                const active = Number(card.dataset.id) === activeId;
+                card.classList.toggle('is-playing-card', active);
+                if (!button) continue;
+                const playing = active && isPlaying;
+                button.setAttribute('aria-label', (playing ? 'Tạm dừng ' : 'Nghe ') + card.querySelector('h3').textContent);
+                button.querySelector('use').setAttribute('href', playing ? '#nrx-pause' : '#nrx-play');
+                button.classList.toggle('btn-secondary', !playing);
             }
-
-            window.addEventListener('songLoaded', function (e) {
-                var currentSong = e.detail?.song;
-                if (currentSong) {
-                    updateCardVisualStates(currentSong.id, e.detail.isPlaying);
-                }
-            });
-
-            window.addEventListener('playerPlayStateChange', function (e) {
-                var currentSong = e.detail?.currentSong;
-                if (currentSong) {
-                    updateCardVisualStates(currentSong.id, e.detail.isPlaying);
-                }
-            });
-        });
+        }
+        window.addEventListener('songLoaded', ({detail}) => updateCardVisualStates(detail.song?.id, detail.isPlaying));
+        window.addEventListener('playerPlayStateChange', ({detail}) => updateCardVisualStates(detail.currentSong?.id, detail.isPlaying));
+    });
 
         // --- 5. HÀM THẢ TIM (AJAX) ---
         function toggleHeart(e, id, btn) {
@@ -129,8 +154,9 @@ else
                     icon.className = d.isFavorite ? "fas fa-heart" : "far fa-heart";
                     btn.setAttribute("aria-pressed", String(d.isFavorite));
                     const song = allSongs.find(s => s.id === id); if(song) song.isFavorite = d.isFavorite;
+                    window.dispatchEvent(new CustomEvent("favoriteChanged", { detail: { id, isFavorite: d.isFavorite } }));
                     if (window.showToast) {
-                        window.showToast(d.isFavorite ? "Đã thêm vào danh sách yêu thích! ❤️" : "Đã bỏ yêu thích", d.isFavorite ? "success" : "info");
+                        window.showToast(d.isFavorite ? "Đã thêm vào danh sách yêu thích" : "Đã bỏ yêu thích", d.isFavorite ? "success" : "info");
                     }
                 } else {
                     if (window.showToast) {
@@ -150,7 +176,7 @@ else
     <style>
         .sortable-ghost {
             opacity: 0.4;
-            background-color: #1db954 !important;
+            background-color: var(--nr-mint) !important;
             border: 2px dashed #fff;
         }
     </style>

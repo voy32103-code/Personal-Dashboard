@@ -1,7 +1,19 @@
 @page
 @model MyPortfolio.Web.Pages.Portfolio.DeleteModel
 @{ViewData["Title"]="Xác nhận xóa";}
-<a class="nr-back" asp-page="Details" asp-route-id="@Model.PortfolioItem.Id">← Quay lại chi tiết</a>
-<section class="nr-danger"><span class="nr-eyebrow">BÀN BIÊN TẬP / XÁC NHẬN</span><h1>Bỏ mục này khỏi bộ sưu tập?</h1><div class="d-flex flex-wrap gap-4 my-4"><img src="@Model.PortfolioItem.ImageUrl" alt="@Model.PortfolioItem.Title" /><div><h2>@Model.PortfolioItem.Title</h2><p>@Model.PortfolioItem.Description</p></div></div>
-<p class="alert alert-danger">Mục và các tệp ảnh, audio liên quan sẽ bị xóa. Thao tác này không thể hoàn tác.</p><div asp-validation-summary="All" class="text-danger" role="alert"></div>
-<form method="post"><input type="hidden" asp-for="PortfolioItem.Id" /><div class="d-flex flex-wrap gap-3"><a class="btn btn-secondary" asp-page="Details" asp-route-id="@Model.PortfolioItem.Id">Giữ lại mục này</a><button type="submit" class="btn btn-danger">Xác nhận xóa</button></div></form></section>
+<div class="confirmation">
+    <section class="machine-frame">
+        <h1>Xóa mục này?</h1>
+        <div class="delete-item">
+            <img src="@(string.IsNullOrWhiteSpace(Model.PortfolioItem.ImageUrl) ? "/night-radio/art/du-an-du-phong.png" : Model.PortfolioItem.ImageUrl)" alt="" />
+            <div><h2>@Model.PortfolioItem.Title</h2><p>@Model.PortfolioItem.Artist</p></div>
+        </div>
+        <p>Mục và các tệp liên quan sẽ bị xóa. Bạn không thể khôi phục mục này.</p>
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <form method="post">
+            <input type="hidden" asp-for="PortfolioItem.Id" />
+            <a autofocus class="btn btn-secondary" asp-page="Details" asp-route-id="@Model.PortfolioItem.Id">Hủy</a>
+            <button type="submit" class="btn btn-danger">Xóa mục</button>
+        </form>
+    </section>
+</div>

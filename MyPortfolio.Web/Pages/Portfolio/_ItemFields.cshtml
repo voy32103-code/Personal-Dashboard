@@ -1,5 +1,65 @@
 @model MyPortfolio.Core.Entities.PortfolioItem
-<h2 class="h5 mb-4">01 / Thông tin chính</h2>
-<div class="mb-4"><label asp-for="Title">Tên bài hát / dự án <span aria-hidden="true">*</span></label><input asp-for="Title" required maxlength="200" placeholder="Tên bạn muốn lưu lại" /><span asp-validation-for="Title" class="text-danger"></span></div>
-<div class="mb-4"><label asp-for="Artist">Ca sĩ / nghệ sĩ</label><input asp-for="Artist" placeholder="Nghệ sĩ thể hiện (nếu có)" /><span asp-validation-for="Artist" class="text-danger"></span></div>
-<div class="mb-4"><label asp-for="Description">Mô tả ngắn <span aria-hidden="true">*</span></label><textarea asp-for="Description" required maxlength="2000" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+@{
+    var tabs = new[]{("info","Thông tin"),("media","Tệp & liên kết"),("lyrics","Lời bài hát")};
+    var image = !string.IsNullOrWhiteSpace(Model.ImageUrl) && Model.ImageUrl != "/night-radio/cover.svg";
+}
+<div class="studio-tabs" role="tablist" aria-label="Nội dung mục">
+    @foreach(var (key,label) in tabs){
+        <button type="button" role="tab" id="tab-@key" aria-controls="pane-@key" aria-selected="@(key=="info" ? "true" : "false")">@label</button>
+    }
+</div>
+<section role="tabpanel" id="pane-info" aria-labelledby="tab-info">
+    <div class="studio-fields">
+        <label asp-for="Title">Tiêu đề</label>
+        <div><input asp-for="Title" required maxlength="200" /><span asp-validation-for="Title" class="text-danger"></span></div>
+        <label asp-for="Artist">Nghệ sĩ</label>
+        <div><input asp-for="Artist" /><span asp-validation-for="Artist" class="text-danger"></span></div>
+        <label asp-for="Description">Mô tả</label>
+        <div><textarea asp-for="Description" required maxlength="2000" rows="4"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+    </div>
+    <aside>
+        <h2>Ảnh bìa</h2>
+        <div class="dropbox">
+            @if(image){<small>Ảnh hiện tại</small>}
+            <img id="image-preview" src="@(image ? Model.ImageUrl : "/night-radio/art/anh-tai-len.png")" alt="Ảnh bìa" />
+            <label class="btn lavender">Chọn ảnh<input class="visually-hidden" type="file" id="image-upload" name="ImageUpload" accept=".jpg,.jpeg,.png,.gif,.webp" /></label>
+            <small>JPG, PNG, GIF, WebP · tối đa 10 MB</small>
+            <span class="text-danger" role="alert">@if(ViewData.ModelState.TryGetValue("ImageUpload", out var errorsImageUpload)){foreach(var error in errorsImageUpload.Errors){<span class="field-validation-error">@error.ErrorMessage</span>}}</span>
+        </div>
+    </aside>
+</section>
+<section role="tabpanel" id="pane-media" aria-labelledby="tab-media">
+    <div class="urls">
+        <label asp-for="ProjectUrl">Liên kết dự án</label>
+        <input asp-for="ProjectUrl" type="url" placeholder="https://" /><span asp-validation-for="ProjectUrl" class="text-danger"></span>
+        <label asp-for="VideoUrl">URL video</label>
+        <input asp-for="VideoUrl" type="url" placeholder="https://" /><span asp-validation-for="VideoUrl" class="text-danger"></span>
+    </div>
+    <aside>
+        <h2>Tệp âm thanh</h2>
+        <div class="dropbox">
+            @if(!string.IsNullOrWhiteSpace(Model.AudioUrl)){
+                <small>Âm thanh hiện tại</small><audio controls preload="none" src="@Model.AudioUrl"></audio>
+            }else{<img src="/night-radio/art/am-thanh.png" alt="" />}
+            <label class="btn btn-secondary">Chọn tệp âm thanh<input class="visually-hidden" id="audio-upload" name="AudioUpload" type="file" accept=".mp3,.wav,.ogg" /></label>
+            <small>MP3, WAV, OGG · tối đa 20 MB</small>
+            <span class="text-danger" role="alert">@if(ViewData.ModelState.TryGetValue("AudioUpload", out var errorsAudioUpload)){foreach(var error in errorsAudioUpload.Errors){<span class="field-validation-error">@error.ErrorMessage</span>}}</span>
+        </div>
+    </aside>
+</section>
+<section role="tabpanel" id="pane-lyrics" aria-labelledby="tab-lyrics">
+    <div>
+        <label asp-for="Lyrics" for="lyrics-textarea">Lời đồng bộ</label>
+        <textarea asp-for="Lyrics" id="lyrics-textarea" rows="7" placeholder="[00:12.00] Dòng lời đầu tiên"></textarea>
+        <span asp-validation-for="Lyrics" class="text-danger"></span>
+        <output id="lyrics-count"></output>
+        <details><summary>Xem trước</summary><div id="lyrics-preview"></div></details>
+    </div>
+    <aside>
+        <div class="studio-track"><img src="@(image ? Model.ImageUrl : "/night-radio/art/bang-logo.png")" alt="" /><div><strong></strong><p></p></div></div>
+        <button type="button" class="btn btn-secondary" id="btn-auto-lyrics">Tìm lời</button>
+        <label class="btn lavender">Nhập tệp LRC<input type="file" id="lrc-file-upload" class="visually-hidden" accept=".lrc,.txt" /></label>
+        <button type="button" class="btn-control" id="clear-lyrics">Xóa lời</button>
+        <span role="status" id="lyrics-feedback"></span>
+    </aside>
+</section>

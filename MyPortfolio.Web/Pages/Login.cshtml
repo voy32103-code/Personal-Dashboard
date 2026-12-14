@@ -2,18 +2,18 @@
 @model MyPortfolio.Web.Pages.LoginModel
 @{ViewData["Title"]="Đăng nhập";}
 <div class="nr-login">
-<aside><span class="nr-eyebrow">ĐÈN BÊN CỬA SỔ</span><h1>Chào bạn.<br/>Mời vào góc nhỏ.</h1><p class="text-muted">Đăng nhập để tiếp tục công việc. Âm nhạc và những dự án vẫn chờ bạn ở đây.</p><img class="nr-art" data-scene-poster src="/night-radio/room.svg" alt="Cửa sổ mưa và ánh đèn trong căn phòng pixel" /></aside>
-<section><h2 class="mb-4">Đăng nhập</h2>
+
+<section class="machine-frame"><h1>Đăng nhập</h1>
 <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 @if(!string.IsNullOrEmpty(Model.ErrorMessage)){<div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>}
 <div class="mb-4"><label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" type="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
 <div class="mb-4"><label asp-for="Password">Mật khẩu</label><div class="d-flex gap-2"><input asp-for="Password" type="password" autocomplete="current-password" /><button type="button" class="btn btn-secondary" data-toggle-password="Password" aria-pressed="false">Hiện</button></div><span asp-validation-for="Password" class="text-danger"></span></div>
 <div class="form-check mb-4"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">Ghi nhớ đăng nhập</label></div>
-<button type="submit" class="btn w-100">Đăng nhập →</button>
+<button type="submit" class="btn w-100">Đăng nhập <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-right"/></svg></button>
 </form>
 @if(Model.ExternalLogins.Any(p=>p.Name=="Google")){
-<form asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="mt-3"><button class="btn btn-secondary w-100" type="submit" name="provider" value="Google">Tiếp tục với Google ↗</button></form>
+<form class="external" asp-page-handler="ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post"><button class="btn btn-secondary w-100" type="submit" name="provider" value="Google">Tiếp tục với Google <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-upRight"/></svg></button></form>
 }
-<a class="nr-back mt-4" href="/">← Trở về Khám phá</a>
+<a class="nr-back mt-4" href="/"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-left"/></svg> Trở về Khám phá</a>
 </section></div>

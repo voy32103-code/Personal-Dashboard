@@ -5,160 +5,48 @@
     ViewData["Title"] = "Admin Dashboard";
 }
 
-<div class="nr-dashboard"><span class="nr-eyebrow">PHÒNG THU / QUẢN TRỊ</span>
-    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-5">
-        <h1 class="mb-0">Bàn điều khiển</h1>
-        <a asp-page="Inbox" class="btn btn-outline-success"><i class="fas fa-envelope me-2"></i>Hộp thư liên hệ</a>
+<div class="metrics">
+    <header class="mast mast-mix"><h1>Tổng quan</h1>
+        <a class="btn btn-secondary" asp-page="/Portfolio/Create">+ Thêm mới</a>
+    </header>
+    <div class="stats">
+        @foreach(var (id,label,total) in new[]{("tape","Tổng số mục",Model.TotalSongs.ToString()), ("plays","Lượt nghe",Model.TotalPlays.ToString()), ("cv","Lượt tải CV",Model.TotalDownloads.ToString())}){
+            <article><img src="/night-radio/art/stat-@(id).png" alt="" /><div>@label<strong>@total</strong></div></article>
+        }
     </div>
-
-    @* STAT CARDS *@
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-primary">
-                <div>
-                    <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalSongs</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Dự án &amp; bài hát</p>
-                </div>
-                <div class="text-primary display-5"><i class="fas fa-music"></i></div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-warning">
-                <div>
-                    <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalPlays</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Lượt nghe</p>
-                </div>
-                <div class="text-warning display-5"><i class="fas fa-headphones"></i></div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="glass-panel p-4 d-flex align-items-center justify-content-between h-100 border-start border-4 border-success">
-                <div>
-                    <h3 class="text-white fw-bold display-5 mb-0">@Model.TotalDownloads</h3>
-                    <p class="text-white-50 small text-uppercase fw-bold mb-0">Yêu cầu tải CV</p>
-                </div>
-                <div class="text-success display-5"><i class="fas fa-file-download"></i></div>
-            </div>
-        </div>
+    <div class="charts">
+        <section>
+            <h2>Hoạt động nghe nhạc</h2>
+            <div class="plot"><canvas id="playsChart" role="img" aria-label="Lượt nghe theo bài"></canvas></div>
+        </section>
+        <section>
+            <h2>Nghe nhiều nhất</h2>
+            <ol>
+                @for(int i=0; i<Model.SongTitles.Length; i++){
+                    <li><div><strong>@Model.SongTitles[i]</strong><span>@Model.PlayCounts[i].ToString("N0") lượt nghe</span></div></li>
+                }
+            </ol>
+            @if(Model.SongTitles.Length==0){<p>Chưa có lượt nghe.</p>}
+        </section>
     </div>
-
-    @* TOP TRENDING *@
-    <div class="glass-panel p-4 mb-5">
-        <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-            <i class="fas fa-fire text-warning me-2"></i>Được nghe nhiều nhất
-        </h4>
-
-        <div class="row g-4 align-items-center">
-            @* CỘT TRÁI: DANH SÁCH (Đã được nới rộng và căn trái) *@
-            <div class="col-lg-6 order-2 order-lg-1">
-                <div class="d-flex flex-column gap-3">
-                    @for (int i = 0; i < Model.SongTitles.Length; i++)
-                    {
-                        var rank = i + 1;
-                        var title = Model.SongTitles[i];
-                        var playCount = Model.PlayCounts[i];
-                        var maxPlay = Model.PlayCounts.Length > 0 ? Model.PlayCounts[0] : 1;
-                        var barWidth = maxPlay > 0 ? (int)((double)playCount / maxPlay * 100) : 0;
-
-                        var rankColor = rank switch
-                        {
-                            1 => "text-warning",   // Vàng
-                            2 => "text-white-50",  // Bạc
-                            3 => "text-danger",    // Đồng
-                            _ => "text-white-50"
-                        };
-                        var rankIcon = rank switch
-                        {
-                            1 => "fas fa-crown",
-                            2 => "fas fa-medal",
-                            3 => "fas fa-award",
-                            _ => "fas fa-hashtag"
-                        };
-
-                        <div class="d-flex align-items-center gap-3 p-3 rounded"
-                             style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
-                            <div class="@rankColor text-center" style="width: 32px; flex-shrink: 0; font-size: 1.2rem;">
-                                @if (rank <= 3)
-                                {
-                                    <i class="@rankIcon"></i>
-                                }
-                                else
-                                {
-                                    <span class="fw-bold">@rank</span>
-                                }
-                            </div>
-                            <div class="flex-grow-1 overflow-hidden">
-                                <div class="text-white fw-bold text-truncate fs-6" title="@title">@title</div>
-                                <div class="mt-2" style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
-                                    <div style="width: @(barWidth)%; height: 100%; background: @(rank == 1 ? "#ffaa8b" : rank == 2 ? "#b3b3b3" : rank == 3 ? "#cd7f32" : "#aee8c5"); border-radius: 3px; transition: width 1s ease;"></div>
-                                </div>
-                            </div>
-                            <div class="text-end" style="flex-shrink: 0; min-width: 70px;">
-                                <span class="@rankColor fw-bold fs-5">@playCount.ToString("N0")</span>
-                                <div class="text-white-50" style="font-size: 0.75rem;">plays</div>
-                            </div>
-                        </div>
-                    }
-
-                    @if (Model.SongTitles.Length == 0)
-                    {
-                        <div class="text-white-50 text-center fst-italic py-4">Chưa có dữ liệu.</div>
-                    }
-                </div>
+    <section>
+        <h2>Lượt tải CV gần đây</h2>
+        @foreach(var log in Model.RecentLogs){
+            <div class="download">
+                <strong>@log.Action</strong>
+                <span>@log.Time.ToLocalTime().ToString("dd/MM HH:mm")</span>
+                <span class="visitor-ip">@log.DisplayIP</span><span class="geo-location">@log.Location</span>
             </div>
-
-            @* CỘT PHẢI: BIỂU ĐỒ *@
-            <div class="col-lg-6 order-1 order-lg-2">
-                <div style="height: 350px; position: relative;">
-                    <canvas id="playsChart" role="img" aria-label="Lượt nghe. Số liệu chi tiết trong danh sách cạnh bên."></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    @* TRAFFIC + RECENT VISITORS *@
-    <div class="row g-4">
-        <div class="col-lg-8">
-            <div class="glass-panel p-4 h-100">
-                <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="fas fa-wave-square text-info me-2"></i>Yêu cầu tải CV · 7 ngày (UTC)
-                </h4>
-                <div style="height: 300px; position: relative;">
-                    <canvas id="trafficChart" role="img" aria-label="Yêu cầu tải CV theo ngày UTC"></canvas><details><summary>Xem dữ liệu theo ngày</summary><div id="nr-traffic-table"></div></details>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="glass-panel p-4 h-100">
-                <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="fas fa-user-secret text-danger me-2"></i>Lượt tải CV gần đây
-                </h4>
-                <div class="d-flex flex-column gap-3">
-                    @foreach (var log in Model.RecentLogs)
-                    {
-                        <div class="p-2 rounded bg-dark border-start border-3 @(log.Action.Contains("Download") ? "border-success" : "border-info")">
-                            <div class="d-flex justify-content-between">
-                                <span class="text-white fw-bold small">@log.Action</span>
-                                <span class="text-white-50 small" style="font-size: 0.75rem;">
-                                    @log.Time.ToLocalTime().ToString("dd/MM HH:mm")
-                                </span>
-                            </div>
-                            <div class="text-secondary small mt-1">
-                                IP: <span class="text-warning visitor-ip">@log.DisplayIP</span>
-                                <span class="geo-location text-info fst-italic">@(string.IsNullOrEmpty(log.Location) ? "" : $" ({log.Location})")</span>
-                            </div>
-                        </div>
-                    }
-                    @if (!Model.RecentLogs.Any())
-                    {
-                        <div class="text-white-50 text-center fst-italic py-4">Chưa có hoạt động nào.</div>
-                    }
-                </div>
-            </div>
-        </div>
-    </div>
+        }
+        @if(!Model.RecentLogs.Any()){<p>Chưa có hoạt động nào.</p>}
+    </section>
+    <section>
+        <h2>Yêu cầu tải CV · 7 ngày (UTC)</h2>
+        <div class="plot"><canvas id="trafficChart" role="img" aria-label="Yêu cầu tải CV theo ngày UTC"></canvas></div>
+        <details><summary>Xem dữ liệu theo ngày</summary><div id="nr-traffic-table"></div></details>
+    </section>
+    <a asp-page="Inbox" class="btn btn-secondary">Hộp thư liên hệ</a>
 </div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
         integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
         crossorigin="anonymous"

@@ -36,12 +36,16 @@
   const deck = document.querySelector(".player-bar");
   function closeRadio() {
     document.body.classList.remove("radio-open");
+    deck.dispatchEvent(new Event("nrx-close"));
+    fitTrack();
     deck.removeAttribute("role");
     deck.removeAttribute("aria-modal");
     document
       .querySelectorAll("[data-open-radio]")
       .forEach((b) => b.setAttribute("aria-expanded", "false"));
-    radioTrigger?.focus();
+    radioTrigger?.focus({ preventScroll: true });
+    search.value = "";
+    filterQueue();
   }
   document.querySelectorAll("[data-open-radio]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -52,13 +56,15 @@
       document
         .querySelectorAll("[data-open-radio]")
         .forEach((b) => b.setAttribute("aria-expanded", "true"));
+      document.querySelector("[data-collapse]").addEventListener("click", () => {
+        if (deck.classList.contains("nrx-tray")) deck.querySelector(".nrx-more").click();
+        else closeRadio();
+      });
       document.querySelector("[data-close-radio]").focus();
       renderQueue();
     }),
   );
-  document
-    .querySelector("[data-close-radio]")
-    ?.addEventListener("click", closeRadio);
+  document.querySelector("[data-close-radio]")?.addEventListener("click", closeRadio);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (document.querySelector("dialog[open]")) return;
@@ -69,7 +75,11 @@
         menu?.setAttribute("aria-expanded", "false");
       }
     }
-    if (event.key === "Tab" && document.body.classList.contains("radio-open")) {
+    if (
+      event.key === "Tab" &&
+      document.body.classList.contains("radio-open") &&
+      !document.querySelector("dialog[open]")
+    ) {
       const nodes = [...deck.querySelectorAll("button,a[href],input")].filter(
         (el) => el.getClientRects().length && !el.hidden && !el.disabled,
       );
@@ -92,12 +102,17 @@
       button.setAttribute("aria-pressed", String(show));
     }),
   );
-  document.querySelectorAll("img").forEach((img) =>
-    img.addEventListener("error", () => {
-      if (!img.src.endsWith("/night-radio/cover.svg"))
-        img.src = "/night-radio/cover.svg";
-    }),
-  );
+  function fallback(img) {
+    if (!(img instanceof HTMLImageElement) || img.matches(".nr-cv img")) return;
+    const path =
+      img.dataset.fallback ||
+      (img.matches(".nr-portrait") ? "/img/myimg.jpg" : "/night-radio/art/ke-bang.png");
+    if (img.getAttribute("src") !== path) img.src = path;
+  }
+  document.addEventListener("error", (e) => fallback(e.target), true);
+  document.querySelectorAll("img[src]").forEach((img) => {
+    if (img.complete && !img.naturalWidth) fallback(img);
+  });
   document.querySelector("[data-back]")?.addEventListener("click", (e) => {
     if (document.referrer.startsWith(location.origin)) {
       e.preventDefault();
@@ -105,15 +120,21 @@
     }
   });
   const range = document.getElementById("nr-seek");
+  function paintSeek() {
+    range.style.setProperty("--nrx-position", range.value + "%");
+  }
   range?.addEventListener("input", () => {
+    paintSeek();
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = (audio.duration * Number(range.value)) / 100;
       window.sendSignalRSeek(audio.currentTime);
     }
   });
   audio.addEventListener("timeupdate", () => {
-    if (Number.isFinite(audio.duration))
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
       range.value = (audio.currentTime / audio.duration) * 100;
+      paintSeek();
+    }
   });
   audio.addEventListener("play", () => {
     document.querySelectorAll("video").forEach((v) => v.pause());
@@ -143,78 +164,140 @@
   document.addEventListener("visibilitychange", () =>
     document.body.classList.toggle("motion-paused", document.hidden),
   );
+  function fitTrack() {
+    for (const field of deck.querySelectorAll("#current-title, #current-desc")) {
+      const text = field.textContent;
+      field.title = text;
+      field.classList.remove("nrx-long", "nrx-scroll");
+      field.textContent = text;
+      if (!document.body.classList.contains("radio-open")) continue;
+      field.classList.toggle("nrx-long", field.scrollWidth > field.clientWidth + 1);
+      if (field.scrollWidth <= field.clientWidth + 1) continue;
+      const label = document.createElement("span");
+      label.textContent = text;
+      field.classList.add("nrx-scroll");
+      field.replaceChildren(label);
+      const travel = Math.max(0, label.offsetWidth - field.clientWidth);
+      field.style.setProperty("--nrx-distance", -travel + "px");
+      field.style.setProperty("--nrx-speed", Math.max(6, travel / 22) + "s");
+    }
+  }
+  // Resize and font changes affect the number of glyphs fitting in the real LCD.
+  const metadata = document.getElementById("song-info");
+  new ResizeObserver(fitTrack).observe(metadata);
+  document.fonts.ready.then(fitTrack);
+  const search = document.getElementById("queue-filter");
+  function filterQueue() {
+    const term = search.value.trim().toLocaleLowerCase("vi");
+    const items = [...document.querySelectorAll("#nr-queue-list li")];
+    for (const item of items)
+      item.hidden = !item.textContent.toLocaleLowerCase("vi").includes(term);
+    document.getElementById("queue-none").hidden =
+      !items.length || items.some((item) => !item.hidden);
+  }
+  search.addEventListener("input", filterQueue);
   function renderQueue() {
     const target = document.getElementById("nr-queue-list");
+    const focusIndex = [...target.querySelectorAll("button")].indexOf(document.activeElement);
+    const previousScroll = target.scrollTop;
     target.replaceChildren();
     document.getElementById("nr-queue-empty").hidden = playlist.length > 0;
     playlist.forEach((song, i) => {
       const li = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = String(i + 1).padStart(2, "0") + " / " + song.title;
+      const cover = document.createElement("img");
+      cover.alt = "";
+      cover.loading = "lazy";
+      cover.src = song.imageUrl || "/night-radio/art/ke-bang.png";
+      const label = document.createElement("span");
+      const artist = document.createElement("small");
+      label.textContent = song.title;
+      artist.textContent = song.artist || "";
+      label.append(artist);
+      button.append(cover, label);
       if (i === currentIndex) button.setAttribute("aria-current", "true");
-      button.addEventListener("click", () => playMusic(song, playlist));
+      button.addEventListener("click", () => playOrToggle(song, playlist));
       li.append(button);
       target.append(li);
     });
     const song = playlist[currentIndex];
+    filterQueue();
+    target.scrollTop = previousScroll;
+    if (focusIndex >= 0)
+      target.querySelectorAll("button")[focusIndex]?.focus({ preventScroll: true });
     const link = document.getElementById("nr-track-link");
     link.hidden = !song?.id;
     if (song?.id) link.href = "/Portfolio/Details/" + song.id;
     const heart = document.getElementById("nr-heart");
-    heart.hidden = !song?.id || document.body.dataset.owner !== "true";
-    heart.textContent = song?.isFavorite ? "♥" : "♡";
-    heart.setAttribute("aria-pressed", String(!!song?.isFavorite));
+    const known = !!song?.id && typeof song.isFavorite === "boolean";
+    heart.hidden = !known;
+    if (!known) {
+      delete heart.dataset.nrxFavorite;
+    } else {
+      heart.dataset.nrxFavorite = String(song.isFavorite);
+      if (heart.matches("button")) {
+        heart.setAttribute("aria-pressed", String(song.isFavorite));
+        heart.setAttribute("aria-label", "Yêu thích " + song.title);
+      } else {
+        heart.setAttribute(
+          "aria-label",
+          song.isFavorite ? "Chủ trang yêu thích" : "Chưa nằm trong kệ yêu thích",
+        );
+      }
+    }
+    const now = document.getElementById("nrx-now");
+    now.textContent = song ? [song.title, song.artist].filter(Boolean).join(" · ") : "";
+    fitTrack();
+    now.hidden = !song || !document.querySelector("#song-info .nrx-scroll");
   }
+  window.addEventListener("favoriteChanged", ({ detail }) => {
+    const song = playlist.find((item) => item.id === detail.id);
+    if (song) song.isFavorite = detail.isFavorite;
+    renderQueue();
+  });
+  window.addEventListener("nrx-track", renderQueue);
   window.addEventListener("songLoaded", renderQueue);
   window.addEventListener("playerPlayStateChange", () => {
     renderQueue();
-    document
-      .getElementById("shuffle-btn")
-      .setAttribute("aria-pressed", String(isShuffle));
-    document
-      .getElementById("repeat-btn")
-      .setAttribute("aria-pressed", String(isRepeat));
+    document.getElementById("shuffle-btn").setAttribute("aria-pressed", String(isShuffle));
+    document.getElementById("repeat-btn").setAttribute("aria-pressed", String(isRepeat));
+  });
+  document.querySelector("button#nr-heart")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget,
+      song = playlist[currentIndex];
+    if (!song) return;
+    button.disabled = true;
+    try {
+      const response = await fetch("/?handler=ToggleHeart&id=" + song.id, {
+        method: "POST",
+        headers: {
+          RequestVerificationToken: getAntiforgeryToken(),
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw Error();
+      song.isFavorite = data.isFavorite;
+      const card = document.querySelector('.js-play-card[data-id="' + song.id + '"] .nr-favorite');
+      if (card) {
+        card.setAttribute("aria-pressed", String(data.isFavorite));
+        card.querySelector("i").className = data.isFavorite ? "fas fa-heart" : "far fa-heart";
+      }
+      window.dispatchEvent(
+        new CustomEvent("favoriteChanged", {
+          detail: { id: song.id, isFavorite: data.isFavorite },
+        }),
+      );
+    } catch {
+      window.showToast("Chưa lưu được yêu thích. Hãy thử lại.", "warning");
+    } finally {
+      button.disabled = false;
+    }
   });
   document
-    .getElementById("nr-heart")
-    .addEventListener("click", async (event) => {
-      const button = event.currentTarget,
-        song = playlist[currentIndex];
-      if (!song) return;
-      button.disabled = true;
-      try {
-        const response = await fetch("/?handler=ToggleHeart&id=" + song.id, {
-          method: "POST",
-          headers: {
-            RequestVerificationToken: getAntiforgeryToken(),
-            "X-Requested-With": "XMLHttpRequest",
-          },
-        });
-        const data = await response.json();
-        if (!response.ok || !data.success) throw Error();
-        song.isFavorite = data.isFavorite;
-        const card = document.querySelector(
-          '.js-play-card[data-id="' + song.id + '"] .nr-favorite',
-        );
-        if (card) {
-          card.setAttribute("aria-pressed", String(data.isFavorite));
-          card.querySelector("i").className = data.isFavorite
-            ? "fas fa-heart"
-            : "far fa-heart";
-        }
-        renderQueue();
-      } catch {
-        window.showToast("Chưa lưu được yêu thích. Hãy thử lại.", "warning");
-      } finally {
-        button.disabled = false;
-      }
-    });
-  document
     .getElementById("mini-video-dock")
-    .addEventListener("close", () =>
-      document.getElementById("mini-video-body").replaceChildren(),
-    );
+    .addEventListener("close", () => document.getElementById("mini-video-body").replaceChildren());
   // Follow lyrics only until the reader chooses to scroll independently.
   const lyrics = document.querySelector(".nr-lyrics");
   const follow = document.getElementById("nr-follow");
@@ -238,9 +321,7 @@
     follow.addEventListener("click", () => {
       delete lyrics.dataset.manual;
       follow.hidden = true;
-      document
-        .querySelector(".lyrics-line.active")
-        ?.scrollIntoView({ block: "nearest" });
+      document.querySelector(".lyrics-line.active")?.scrollIntoView({ block: "nearest" });
     });
   }
 })();
@@ -262,10 +343,7 @@ window.renderNightVideo = (target, song) => {
   media.setAttribute("allowfullscreen", "");
   media.setAttribute("allow", "autoplay; encrypted-media");
   media.addEventListener("error", () =>
-    window.showToast(
-      "Chưa tải được video. Hãy kiểm tra kết nối và thử lại.",
-      "warning",
-    ),
+    window.showToast("Chưa tải được video. Hãy kiểm tra kết nối và thử lại.", "warning"),
   );
   target.append(media);
 };

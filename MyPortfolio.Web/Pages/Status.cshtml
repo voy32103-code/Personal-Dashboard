@@ -1,3 +1,19 @@
 @page
-@{var code=int.TryParse(HttpContext.Request.Query["code"],out var value) && value is >=400 and <=599 ? value : 404; HttpContext.Response.StatusCode=code; ViewData["Title"]=code==403 ? "Không có quyền truy cập" : "Không tìm thấy trang";}
-<section class="nr-status"><img class="nr-art" data-scene-poster src="/night-radio/room.svg" alt="" /><span class="nr-eyebrow">TẦN SỐ @code</span><h1>@(code==403 ? "Khu vực dành riêng." : "Lạc tần số một chút.")</h1><p>@(code==403 ? "Tài khoản hiện tại chưa có quyền xem trang này." : "Trang bạn tìm không có ở đây. Hãy quay lại góc làm việc để tiếp tục khám phá.")</p><a class="btn" href="/">Về Khám phá</a><a class="btn btn-secondary" href="/Login">Đăng nhập</a></section>
+@{
+    var code = int.TryParse(HttpContext.Request.Query["code"], out var value) && value is >=400 and <=599 ? value : 404;
+    HttpContext.Response.StatusCode = code;
+    var (title, message) = code switch {
+        403 => ("Không có quyền truy cập", "Tài khoản hiện tại chưa có quyền xem trang này."),
+        404 => ("Lạc mất tín hiệu", "Trang bạn tìm không còn ở đây."),
+        500 => ("Tín hiệu gián đoạn", "Máy chủ gặp lỗi. Hãy thử lại sau."),
+        _ => ("Yêu cầu chưa thành công", "Bạn có thể quay về trang chủ hoặc thử lại sau.")
+    };
+    ViewData["Title"] = title;
+}
+<section class="signal">
+    <strong>@code</strong>
+    <h1>@title</h1><p>@message</p>
+    <div><a class="btn btn-secondary" href="/">Về trang chủ</a>
+        @if(code==403){<a class="btn" href="/Login">Đăng nhập</a>}
+    </div>
+</section>

@@ -1,13 +1,16 @@
 @page
 @{
-    ViewData["Title"] = "Contact Me";
+    ViewData["Title"] = "Liên hệ";
 }
 
-<div class="nr-contact"><aside><span class="nr-eyebrow">GÓC THƯ TAY / LIÊN HỆ</span><h1>Một lời chào.<br/>Một ý tưởng mới.</h1><p class="text-muted">Bạn có dự án thú vị cần hợp tác? Kể mình nghe một chút về điều bạn đang nghĩ nhé.</p><img class="nr-art" src="/night-radio/letter.svg" alt="Ánh đèn ấm trên bàn làm việc bên cửa sổ mưa" /><p class="small text-muted mt-3">Lời nhắn được lưu trong hộp thư riêng của chủ trang.</p></aside><section><h2 class="mb-4">Gửi lời nhắn</h2><div id="response-alert" role="status" aria-live="polite" class="alert d-none"></div><form id="contact-form" method="post" action="/api/SystemMetrics/contact" novalidate>@Html.AntiForgeryToken()
-<div class="mb-4"><label for="input-name">Tên của bạn</label><input id="input-name" maxlength="100" autocomplete="name" aria-describedby="error-name" placeholder="Nguyễn Thị Ánh Tuyết" required /><div id="error-name" class="invalid-feedback text-danger"></div></div>
-<div class="mb-4"><label for="input-email">Email để mình hồi âm</label><input id="input-email" type="email" maxlength="254" autocomplete="email" aria-describedby="error-email" placeholder="ban@example.com" required /><div id="error-email" class="invalid-feedback text-danger"></div></div>
-<div class="mb-4"><label for="input-message">Bạn muốn chia sẻ điều gì?</label><textarea id="input-message" rows="6" maxlength="5000" aria-describedby="message-help error-message" required></textarea><small id="message-help" class="text-muted">Từ 10 đến 5.000 ký tự.</small><div id="error-message" class="invalid-feedback text-danger"></div></div>
-<button type="submit" class="btn" id="btn-submit"><span id="btn-text">Gửi lời nhắn →</span><span id="btn-spinner" class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span></button>
+<div class="letter">
+    <aside><h1>Một lời chào.<br/><em>Một ý tưởng mới.</em></h1></aside>
+    <section><h2>Gửi lời nhắn</h2>
+    <div id="response-alert" role="status" aria-live="polite" class="alert d-none"></div><form id="contact-form" method="post" action="/api/SystemMetrics/contact" novalidate>@Html.AntiForgeryToken()
+<div class="mb-4"><label for="input-name">Tên của bạn</label><input id="input-name" maxlength="100" autocomplete="name" aria-describedby="error-name" required /><div id="error-name" class="invalid-feedback text-danger"></div></div>
+<div class="mb-4"><label for="input-email">Email để mình hồi âm</label><input id="input-email" type="email" maxlength="254" autocomplete="email" aria-describedby="error-email" required /><div id="error-email" class="invalid-feedback text-danger"></div></div>
+<div class="mb-4"><label for="input-message">Lời nhắn</label><textarea id="input-message" rows="4" maxlength="5000" aria-describedby="message-help error-message" required></textarea><small id="message-help" class="text-muted">Từ 10 đến 5.000 ký tự.</small><div id="error-message" class="invalid-feedback text-danger"></div></div>
+<button type="submit" class="btn" id="btn-submit"><span id="btn-text">Gửi lời nhắn <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-right"/></svg></span><span id="btn-spinner" class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span></button>
 </form></section></div>
 @section Scripts {
     <script>

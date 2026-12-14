@@ -9,7 +9,7 @@
 <head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@ViewData["Title"] · Võ Hưng Yên / Night Radio</title>
-<meta name="theme-color" content="#141124" />
+<meta name="theme-color" content="#351637" />
 <script id="nr-restore-theme">
   // Apply the last palette before first paint, even on pages without a hero.
   try {
@@ -21,28 +21,39 @@
 <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
 
 <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/night-radio/match/night-match.css" asp-append-version="true" />
 <link rel="manifest" href="~/manifest.json" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js" defer></script>
 </head>
 <body class="nr" data-page="@(currentPage)" data-owner="@owner.ToString().ToLowerInvariant()">
+<svg class="nrx-symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="nrx-prev" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h3v16H5zm4 8 11-8v16z"/></symbol>
+  <symbol id="nrx-next" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M16 4h3v16h-3zm-1 8L4 4v16z"/></symbol>
+  <symbol id="nrx-pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+    <symbol id="nrx-play" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 3v18l15-9z"/></symbol>
+  <symbol id="nrx-expand" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h8v3H6v5H3zm10 0h8v8h-3V6h-5zM3 13h3v5h5v3H3zm15 0h3v8h-8v-3h5z"/></symbol>
+  <symbol id="nrx-repeat" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 5h10V2l6 5-6 5V8H6v4H3V8zm12 14H8v3l-6-5 6-5v4h10v-4h3v4z"/></symbol>
+  <symbol id="nrx-shuffle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h6l3 4-2 2-3-3H2zm0 11h4L15 5h2V2l6 5-6 5V8h-1L8 19H2zm12-3 2 3h1v-3l6 5-6 4v-3h-2l-3-4z"/></symbol>
+  <symbol id="nrx-keyboard" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 4h22v16H1zm2 2v12h18V6zm2 2h2v2H5zm4 0h2v2H9zm4 0h2v2h-2zm4 0h2v2h-2zM5 12h2v2H5zm4 0h6v2H9zm8 0h2v2h-2z"/></symbol>
+  <symbol id="nrx-volume" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 9h4l6-5v16l-6-5H2zm12 0 2-2q5 5 0 10l-2-2q3-3 0-6zm3-4 2-2q8 9 0 18l-2-2q7-7 0-14z"/></symbol>
+  <symbol id="nrx-mute" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 9h4l6-5v16l-6-5H2zm12 0 2-2 3 3 3-3 2 2-3 3 3 3-2 2-3-3-3 3-2-2 3-3z"/></symbol>
+  <symbol id="nrx-upRight" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 3h16v16h-3V8L5 21l-2-2L16 6H5z"/></symbol>
+  <symbol id="nrx-left" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 12l9-9 2 2-5 5h14v4H8l5 5-2 2z"/></symbol>
+  <symbol id="nrx-down" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 2h4v14l5-5 2 2-9 9-9-9 2-2 5 5z"/></symbol>
+  <symbol id="nrx-right" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M22 12l-9-9-2 2 5 5H2v4h14l-5 5 2 2z"/></symbol>
+</svg>
 <a class="skip-link" href="#content">Đến nội dung</a>
 <header class="nr-header">
  <a class="nr-brand" href="/">
-   <svg aria-hidden="true" viewBox="0 0 44 44" width="44" height="44" shape-rendering="crispEdges">
-     <path fill="var(--nr-peach)" d="M4 8h36v3h3v24h-3v3H4v-3H1V11h3z"/>
-     <path fill="var(--nr-ink)" d="M6 13h32v16H6zM11 32h22v3H11z"/>
-     <path fill="var(--nr-mint)" d="M10 17h8v8h-8zm16 0h8v8h-8z"/>
-     <path fill="var(--nr-ink)" d="M12 19h4v4h-4zm16 0h4v4h-4z"/>
-     <path fill="var(--nr-peach)" d="M18 21h8v2h-8z"/>
-   </svg>
-   <span>Night Radio<small>Võ Hưng Yên</small></span>
+   <span class="nr-brand-icon" aria-hidden="true"></span>
+   <span>NIGHT RADIO</span>
  </a>
  <div class="nr-personal">
-   <button type="button" class="nr-theme-trigger" popovertarget="nr-themes" aria-label="Đổi cảnh và cá nhân hóa">
-      <i aria-hidden="true"></i><span data-theme-title>Đổi cảnh</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+   <button type="button" class="nr-theme-trigger" title="Đổi cảnh và cá nhân hóa" popovertarget="nr-themes" aria-label="Đổi cảnh và cá nhân hóa">
+      <span aria-hidden="true">✦</span><span class="visually-hidden" data-theme-title>Đổi cảnh</span>
    </button>
    <div popover id="nr-themes" aria-label="Cá nhân hóa">
-      <div class="nr-preferences-head"><strong>Góc của bạn</strong><button type="button" popovertarget="nr-themes" popovertargetaction="hide" aria-label="Đóng tùy chỉnh">×</button></div>
+      <div class="nr-preferences-head"><strong>Chào <span data-guest>bạn</span></strong><button type="button" popovertarget="nr-themes" popovertargetaction="hide" aria-label="Đóng tùy chỉnh">×</button></div>
       <partial name="_NightScene" model='@("menu")' />
       <form id="nr-greeting" autocomplete="off">
         <label for="nr-nickname">Mình gọi bạn là gì?</label>
@@ -51,41 +62,52 @@
       </form>
    </div>
  </div>
- <button class="nr-menu" type="button" aria-label="Mở điều hướng" aria-expanded="false" aria-controls="site-nav">☰</button>
+ <button class="nr-menu" type="button" aria-label="Điều hướng" aria-expanded="false" aria-controls="site-nav">☰</button>
  <nav id="site-nav" aria-label="Điều hướng chính">
- @foreach (var entry in new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", library), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
+ @foreach (var entry in new[] { ("/", "Khám phá", currentPage == "/Index" && !library), ("/?Mode=library", "Kệ băng", currentPage == "/Index" && library), ("/Profile", "Hồ sơ", currentPage == "/Profile"), ("/Contact", "Liên hệ", currentPage == "/Contact") })
  {
  <a href="@entry.Item1" aria-current="@(entry.Item3 ? "page" : null)">@entry.Item2</a>
  }
- <details class="nr-account"><summary>@(User.Identity?.IsAuthenticated == true ? "Tài khoản" : "Đăng nhập")</summary>
+ @if (User.Identity?.IsAuthenticated != true) { <a class="btn btn-secondary" href="/Login">Đăng nhập</a> } else {
+            <details class="nr-account"><summary>@(owner ? "Quản trị" : "Tài khoản")</summary>
  <div class="nr-account-menu">
  @if (owner) { <a href="/Admin/Dashboard">Bàn điều khiển</a><a href="/Admin/Inbox">Hộp thư</a><a href="/Portfolio/Create">Thêm nội dung</a> }
- @if (User.Identity?.IsAuthenticated == true) {
  <a href="/Identity/Account/Manage">Quản lý tài khoản</a>
  <form asp-page="/Login" asp-page-handler="Logout" method="post"><button type="submit">Đăng xuất</button></form>
- } else { <a href="/Login">Đăng nhập</a> }
+
  </div></details>
+            }
  </nav>
 </header>
 <div class="spotify-layout">
 <main class="main-view" id="content" tabindex="-1">@RenderBody()</main>
-<footer class="nr-footer"><span>Võ Hưng Yên <span aria-hidden="true">✦</span> Những ý tưởng thức cùng đêm.</span><a href="/Privacy">Quyền riêng tư</a><button type="button" data-open-radio>Mở radio ↗</button></footer>
-<section class="player-bar" aria-label="Máy phát nhạc">
- <div class="nr-room"><partial name="_NightScene" model='@("radio")' /><span data-theme-title>GÓC NHẠC CỦA YÊN</span></div>
+<footer class="nr-footer"><span>Võ Hưng Yên <span aria-hidden="true">✦</span> Những ý tưởng thức cùng đêm.</span><a href="/Privacy">Quyền riêng tư</a><button type="button" data-open-radio>Mở radio <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-upRight"/></svg></button></footer>
+<section class="player-bar" data-nrx-playing="false" aria-label="Máy phát nhạc">
+ <div class="nr-room"><partial name="_NightScene" model='@("radio")' /></div>
  <div class="nr-deck">
- <div class="nr-deck-caption"><span>NIGHT RADIO <span class="nr-dot">●</span></span><button type="button" class="btn-control" data-open-radio aria-expanded="false" aria-label="Mở rộng máy cassette">↗</button><button type="button" class="nr-close btn-control" data-close-radio aria-label="Thu nhỏ máy phát">×</button></div>
- <div class="nr-track"><img id="current-img" src="/night-radio/cover.svg" alt="Ảnh bìa đang phát" /><div id="song-info"><div id="current-title">Một chút nhạc cho đêm nay</div><div id="current-desc">Chọn một bài trên kệ băng</div></div><div class="equalizer-wave" id="player-equalizer" style="display:none"><span></span><span></span><span></span><span></span></div></div>
- <div class="nr-tape" aria-hidden="true"><span class="nr-reel"></span><span class="nr-tape-label">SIDE A<br/>STAY A LITTLE LONGER</span><span class="nr-reel"></span></div>
- <div class="nr-playback"><button class="btn-control" id="shuffle-btn" onclick="toggleShuffle()" aria-label="Trộn bài" aria-pressed="false">⤨</button><button class="btn-control" onclick="prevSong()" aria-label="Bài trước">◀</button><button class="btn-play-round" onclick="togglePlay()" aria-label="Phát hoặc tạm dừng"><i class="fas fa-play" id="play-icon"></i></button><button class="btn-control" onclick="nextSong()" aria-label="Bài tiếp">▶</button><button class="btn-control" id="repeat-btn" onclick="toggleRepeat()" aria-label="Lặp lại" aria-pressed="false">↻</button></div>
+        <div class="dock-tape" aria-hidden="true"></div>
+ <div class="nr-deck-caption"><span>NIGHT RADIO <span aria-hidden="true" class="nr-dot"></span></span><button type="button" class="btn-control" data-open-radio aria-expanded="false" aria-label="Mở rộng máy cassette"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-expand"/></svg></button><button type="button" class="nr-close btn-control" data-close-radio aria-label="Thu nhỏ máy phát"></button></div>
+ <div class="nr-track"><img id="current-img" src="/night-radio/cover.svg" alt="Ảnh bìa đang phát" /><div id="song-info"><div id="current-title">Night Radio</div><div id="current-desc">Chọn bài trên kệ</div></div>
+ @if (owner)
+ {
+    <button id="nr-heart" type="button" hidden aria-pressed="false" aria-label="Đổi yêu thích"></button>
+ }
+ else
+ {
+    <span id="nr-heart" role="img" hidden></span>
+ }
+ <div class="equalizer-wave" id="player-equalizer" style="display:none"><span></span><span></span><span></span><span></span></div></div>
+ <div class="nr-tape" aria-hidden="true"><span class="nr-reel"></span><span class="nr-reel"></span></div>
+ <div class="nr-playback"><button class="btn-control" id="shuffle-btn" onclick="toggleShuffle()" aria-label="Trộn bài" aria-pressed="false"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-shuffle"/></svg></button><button class="btn-control" onclick="prevSong()" aria-label="Bài trước"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-prev"/></svg></button><button class="btn-play-round" onclick="togglePlay()" aria-label="Phát hoặc tạm dừng"><i class="fas fa-play" id="play-icon"></i></button><button class="btn-control" onclick="nextSong()" aria-label="Bài tiếp"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-next"/></svg></button><button class="btn-control" id="repeat-btn" onclick="toggleRepeat()" aria-label="Lặp lại" aria-pressed="false"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-repeat"/></svg></button></div>
  <div class="nr-timeline"><span id="current-time">0:00</span><div class="progress-bar-wrapper" style="cursor:pointer" aria-hidden="true"><div id="progress-bar"></div></div><span id="duration-time">0:00</span><input id="nr-seek" type="range" min="0" max="100" value="0" step=".1" aria-label="Vị trí phát" /></div>
- <div class="nr-extras"><button class="btn-control" onclick="toggleMute()" aria-label="Bật hoặc tắt tiếng"><i class="fas fa-volume-up" id="volume-icon"></i></button><input type="range" id="volume-slider" min="0" max="1" step=".01" aria-label="Âm lượng" /><button id="btn-player-video" type="button" class="btn-control" onclick="toggleMiniVideoPlayer()" style="display:none" aria-label="Xem video">MV</button><button type="button" class="btn-control" onclick="toggleShortcutsModal()" aria-label="Phím tắt">⌨</button><a id="nr-track-link" hidden>Chi tiết ↗</a><button id="nr-heart" type="button" hidden aria-label="Đổi yêu thích">♡</button></div>
- <div class="nr-queue"><h2>Tiếp theo trên kệ băng</h2><ol id="nr-queue-list"></ol><p id="nr-queue-empty">Chọn bài từ Khám phá hoặc Kệ băng để bắt đầu.</p></div>
+ <div id="nr-extras" class="nr-extras"><button class="btn-control" onclick="toggleMute()" aria-label="Bật hoặc tắt tiếng"><i class="fas fa-volume-up" id="volume-icon"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-volume"/></svg><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-mute"/></svg></i></button><input type="range" id="volume-slider" min="0" max="1" step=".01" aria-label="Âm lượng" /><button id="btn-player-video" type="button" class="btn-control" onclick="toggleMiniVideoPlayer()" style="display:none" aria-label="Xem video">MV</button><button type="button" class="btn-control" onclick="toggleShortcutsModal()" aria-label="Phím tắt"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-keyboard"/></svg></button><a id="nr-track-link" hidden>Chi tiết <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-upRight"/></svg></a></div>
+ <div id="nr-queue" class="nr-queue"><div class="queue-head"><h2>Hàng đợi</h2><button class="btn-control" type="button" data-collapse aria-label="Thu gọn radio">×</button></div><input type="search" id="queue-filter" aria-label="Tìm trong hàng đợi" placeholder="Tìm trong hàng đợi…" /><p id="queue-none" hidden>Không tìm thấy bài phù hợp.</p><p id="nrx-now" hidden></p><ol id="nr-queue-list"></ol><p id="nr-queue-empty">Chọn bài từ Khám phá hoặc Kệ băng để bắt đầu.</p></div>
  </div>
 </section>
 </div>
 <div id="toast-container" role="status" aria-live="polite"></div>
 <dialog id="mini-video-dock" class="glass-panel"><div class="nr-dialog-head"><h2 id="mini-video-title">Music Video</h2><button class="btn-control" onclick="toggleMiniVideoPlayer(false)" aria-label="Đóng video">×</button></div><div id="mini-video-body"></div></dialog>
-<dialog id="shortcuts-modal"><div class="nr-dialog-head"><h2>Phím tắt radio</h2><button class="btn-control" onclick="toggleShortcutsModal()" aria-label="Đóng">×</button></div><p>Nhấn khi không ở trong ô nhập liệu.</p><dl><dt>Space</dt><dd>Phát / tạm dừng</dd><dt>← / →</dt><dd>Chuyển bài</dd><dt>↑ / ↓</dt><dd>Âm lượng</dd><dt>M</dt><dd>Bật / tắt tiếng</dd></dl></dialog>
+<dialog id="shortcuts-modal"><div class="nr-dialog-head"><h2>Phím tắt radio</h2><button class="btn-control" onclick="toggleShortcutsModal()" aria-label="Đóng">×</button></div><p>Nhấn khi không ở trong ô nhập liệu.</p><dl><dt>Space</dt><dd>Phát / tạm dừng</dd><dt>Trái / Phải</dt><dd>Chuyển bài</dd><dt>Lên / Xuống</dt><dd>Âm lượng</dd><dt>M</dt><dd>Bật / tắt tiếng</dd></dl></dialog>
 <audio id="audio-player" preload="none"></audio>
 @Html.AntiForgeryToken()
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
@@ -127,8 +149,8 @@
 
         // Fix 2: Gộp 2 window.addEventListener("load") thành 1
         window.addEventListener("load", function () {
-            if (isRepeat)  repeatBtn.style.color  = "var(--nr-mint)";
-            if (isShuffle) shuffleBtn.style.color = "var(--nr-mint)";
+            repeatBtn.setAttribute("aria-pressed", String(isRepeat));
+            shuffleBtn.setAttribute("aria-pressed", String(isShuffle));
             volumeSlider.value = initialVolume;
             setVolume(initialVolume);
         });
@@ -285,6 +307,12 @@
             currentIndex = playlist.findIndex(song => song.id === currentId);
         }
 
+        function playOrToggle(song, songs) {
+          if (playlist[currentIndex]?.id === song.id && audio.getAttribute("src") === song.audioUrl) {
+            togglePlay();
+          } else playMusic(song, songs);
+        }
+
         function playMusic(song, songs) {
             if (!song?.audioUrl) return;
             setPlaylist(songs);
@@ -337,8 +365,8 @@
 
             document.getElementById("current-title").innerText = song.title;
             document.getElementById("current-desc").innerText  = song.artist || "Unknown";
-            document.getElementById("current-img").src         = song.imageUrl;
-            document.getElementById("current-img").style.display  = "block";
+            document.getElementById("current-img").src         = song.imageUrl || "/night-radio/cover.svg";
+            window.dispatchEvent(new CustomEvent("nrx-track"));
             document.getElementById("song-info").style.display    = "block";
 
             // Cập nhật nút Video trên player bar
@@ -387,6 +415,7 @@
 
         function updatePlayIcon(isPlaying) {
             document.body.classList.toggle("is-playing", isPlaying);
+            document.querySelector(".player-bar").dataset.nrxPlaying = String(isPlaying);
             var eq = document.getElementById("player-equalizer");
             if (isPlaying) {
                 playIcon.classList.replace("fa-play", "fa-pause");
@@ -440,13 +469,13 @@
         function toggleShuffle() {
             isShuffle = !isShuffle;
             savePreference("shuffleMode", isShuffle);
-            shuffleBtn.style.color = isShuffle ? "var(--nr-mint)" : "var(--nr-muted)";
+            shuffleBtn.setAttribute("aria-pressed", String(isShuffle));
         }
 
         function toggleRepeat() {
             isRepeat = !isRepeat;
             savePreference("repeatMode", isRepeat);
-            repeatBtn.style.color = isRepeat ? "var(--nr-mint)" : "var(--nr-muted)";
+            repeatBtn.setAttribute("aria-pressed", String(isRepeat));
         }
 
         // ==========================================
@@ -458,10 +487,12 @@
 
         audio.addEventListener("timeupdate", function () {
             currentTimeLabel.innerText = formatTime(audio.currentTime);
+            currentTimeLabel.classList.toggle("nrx-hours", audio.currentTime >= 3600);
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
                 var percent = (audio.currentTime / audio.duration) * 100;
                 progressBar.style.width = percent + "%";
                 durationTimeLabel.innerText = formatTime(audio.duration);
+                durationTimeLabel.classList.toggle("nrx-hours", audio.duration >= 3600);
             }
             // Phát sự kiện để đồng bộ lời nhạc (LRC)
             var event = new CustomEvent('audioTimeUpdate', {
@@ -473,12 +504,14 @@
         audio.addEventListener("loadedmetadata", function () {
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
                 durationTimeLabel.innerText = formatTime(audio.duration);
+                durationTimeLabel.classList.toggle("nrx-hours", audio.duration >= 3600);
             }
         });
 
         audio.addEventListener("durationchange", function () {
             if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity) {
                 durationTimeLabel.innerText = formatTime(audio.duration);
+                durationTimeLabel.classList.toggle("nrx-hours", audio.duration >= 3600);
             }
         });
 
@@ -541,6 +574,7 @@
 
         function updateVolumeIcon(vol) {
             vol = parseFloat(vol);
+            volumeIcon.parentElement?.setAttribute("aria-pressed", String(vol === 0));
             if (vol === 0)       volumeIcon.className = 'fas fa-volume-mute';
             else if (vol < 0.5)  volumeIcon.className = 'fas fa-volume-down';
             else                 volumeIcon.className = 'fas fa-volume-up';
@@ -631,5 +665,6 @@
     <script src="~/js/night-radio.js" asp-append-version="true"></script>
     <script src="~/js/night-scenes.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/night-radio/match/night-match.js" asp-append-version="true" defer></script>
 </body>
 </html>

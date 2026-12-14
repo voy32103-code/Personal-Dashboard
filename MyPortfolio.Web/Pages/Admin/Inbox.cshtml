@@ -3,12 +3,12 @@
 @{
     ViewData["Title"] = "Hộp thư liên hệ";
 }
-<div class="container-fluid px-4 py-5">
-    <a asp-page="Dashboard" class="text-success">← Dashboard</a>
-    <h1 class="h2 my-4">Hộp thư liên hệ</h1>
+<div class="nr-inbox">
+    <a asp-page="Dashboard" class="text-success"><svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-left"/></svg> Bàn điều khiển</a>
+    <h1 class="mast mast-inbox">Hộp thư liên hệ</h1>
     @if (Model.Messages.Count == 0)
     {
-        <p class="text-white-50">Chưa có lời nhắn.</p>
+        <div class="nr-empty"><div class="inbox-art" role="img" aria-label="Phong thư dưới đèn bàn"></div><p>Chưa có lời nhắn.</p></div>
     }
     @foreach (var message in Model.Messages)
     {
@@ -25,7 +25,7 @@
         <a asp-page="Inbox" class="btn btn-outline-light">Mới nhất</a>
         @if (Model.OlderThan.HasValue)
         {
-            <a asp-page="Inbox" asp-route-before="@Model.OlderThan" class="btn btn-outline-light">Cũ hơn →</a>
+            <a asp-page="Inbox" asp-route-before="@Model.OlderThan" class="btn btn-outline-light">Cũ hơn <svg class="nrx-icon" aria-hidden="true" focusable="false"><use href="#nrx-right"/></svg></a>
         }
     </div>
 </div>

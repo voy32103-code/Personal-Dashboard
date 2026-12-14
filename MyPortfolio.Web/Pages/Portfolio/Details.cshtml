@@ -2,25 +2,43 @@
 @model MyPortfolio.Web.Pages.Portfolio.DetailsModel
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{ ViewData["Title"]=Model.PortfolioItem.Title; var item=Model.PortfolioItem; var hasAudio=!string.IsNullOrWhiteSpace(item.AudioUrl); }
-<a class="nr-back" href="/" data-back>← Quay lại bộ sưu tập</a>
-<section class="nr-grid">
-<div class="nr-detail-cover"><img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "/night-radio/cover.svg" : item.ImageUrl.ToOptimizedCloudinaryUrl(800))" alt="@item.Title" /><p class="nr-eyebrow mt-4">@(hasAudio ? "SIDE A / BĂNG NHẠC" : "SỔ DỰ ÁN / PORTFOLIO")</p></div>
-<div class="nr-detail-body"><span class="nr-eyebrow">MỘT CHÚT CHUYỆN PHÍA SAU</span><h1>@item.Title</h1>
-<div class="nr-detail-meta">@if(!string.IsNullOrWhiteSpace(item.Artist)){<span>@item.Artist</span>}<span>@item.CreatedDate.ToString("yyyy")</span>@if(hasAudio){<span><span id="details-play-count" data-id="@item.Id">@item.PlayCount</span> lượt nghe</span>}</div>
-<p class="mt-4">@item.Description</p>
-<div class="nr-detail-actions">
-@if(hasAudio){<button type="button" class="btn" onclick="playCurrentSong()"><i class="fas fa-play" id="details-play-icon"></i> Nghe bài này</button>}
-@if(!string.IsNullOrEmpty(item.ProjectUrl)){<a href="@item.ProjectUrl" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Xem dự án ↗</a>}
-@if(!string.IsNullOrEmpty(item.VideoUrl)){<button type="button" class="btn btn-secondary" onclick="toggleVideoView()" id="btn-toggle-video"><span id="video-btn-text">Xem video</span></button>}
-@if((await AuthorizationService.AuthorizeAsync(User,null,"OwnerOnly")).Succeeded){<a class="btn btn-secondary" asp-page="Edit" asp-route-id="@item.Id">Biên tập</a><a class="text-danger align-self-center" asp-page="Delete" asp-route-id="@item.Id">Xóa mục</a>}
+@{
+    var owner = (await AuthorizationService.AuthorizeAsync(User,null,"OwnerOnly")).Succeeded;
+    var cover = hasAudio ? "/night-radio/art/ke-bang.png" : "/night-radio/art/du-an-du-phong.png";
+    var hasProject = Uri.TryCreate(item.ProjectUrl, UriKind.Absolute, out var project) && project.Scheme is "https" or "http";
+}
+<a class="nr-back" href="@(hasAudio ? "/?Mode=library" : "/")" data-back><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-left"/></svg> @(hasAudio ? "Kệ băng" : "Khám phá")</a>
+<section class="detail-layout @(hasAudio ? "song" : "project")">
+    <div class="album"><img class="@(hasAudio ? "" : "machine-frame")" data-fallback="@cover" src="@(string.IsNullOrWhiteSpace(item.ImageUrl) || item.ImageUrl == "/night-radio/cover.svg" ? cover : item.ImageUrl.ToOptimizedCloudinaryUrl(960))" alt="@item.Title" /></div>
+    <div class="detail-copy">
+        <span class="nr-eyebrow">@(hasAudio ? "Băng nhạc" : "Dự án")</span>
+        <h1>@item.Title</h1>
+        <div class="track-details">
+            @if(!string.IsNullOrWhiteSpace(item.Artist)){<strong>@item.Artist</strong>}
+            @if(hasAudio){<span><span id="details-play-count" data-id="@item.Id">@item.PlayCount</span> lượt nghe</span>}
+            else {<span>@item.CreatedDate.ToString("yyyy")</span>}
+            @if(owner) {
+                <button class="nr-favorite" id="detail-heart" type="button" aria-pressed="@item.IsFavorite.ToString().ToLowerInvariant()" aria-label="Đổi yêu thích"><i class="@(item.IsFavorite ? "fas" : "far") fa-heart"></i></button>
+            } else if(item.IsFavorite){<span class="heart-pixel" role="img" aria-label="Chủ trang yêu thích"></span>}
+        </div>
+        @if(!hasAudio){<p>@item.Description</p>}
+        <div class="nr-detail-actions">
+            @if(hasAudio){<button type="button" class="btn" onclick="playCurrentSong()"><svg id="details-play-icon" class="nrx-icon" aria-hidden="true"><use href="#nrx-play"/></svg><span id="play-label">Phát nhạc</span></button>}
+            @if(hasProject){<a href="@item.ProjectUrl" class="btn @(hasAudio ? "btn-secondary" : "")" target="_blank" rel="noopener noreferrer">Xem dự án <svg class="nrx-icon" aria-hidden="true"><use href="#nrx-upRight"/></svg></a>}
+            @if(!string.IsNullOrEmpty(item.VideoUrl)){<button type="button" class="btn btn-secondary" onclick="toggleVideoView()" id="btn-toggle-video"><span id="video-btn-text">Xem video</span></button>}
+@if(owner){<a class="btn btn-secondary" asp-page="Edit" asp-route-id="@item.Id">Biên tập</a><a class="text-danger align-self-center" asp-page="Delete" asp-route-id="@item.Id">Xóa mục</a>}
 </div>
 <div id="video-section" hidden><div class="nr-section-head"><h2>Video</h2><button type="button" class="btn btn-secondary" onclick="toggleVideoView()">Đóng video</button></div><div class="ratio ratio-16x9" id="video-player-target"></div></div>
-@if(hasAudio || !string.IsNullOrWhiteSpace(item.Lyrics)){
-<div class="nr-section-head"><div><span class="nr-eyebrow">TỪNG CÂU, TỪNG KHOẢNH KHẮC</span><h2>Lời bài hát</h2></div>@if(hasAudio){<button type="button" class="btn btn-secondary" id="btn-fetch-live-lyrics" onclick="fetchLiveLyrics()">Tìm lời bài hát</button>}</div>
-<p class="small text-muted">Bấm vào câu hát để nghe từ khoảnh khắc đó.</p><button type="button" id="nr-follow" class="btn btn-secondary mb-3" hidden>Theo dòng đang phát ↓</button>
-<div class="nr-lyrics"><div id="lyrics-display" class="d-flex flex-column gap-2"></div></div>
-}else{<div id="lyrics-display" hidden></div>}
-</div></section>
+@if(hasAudio){
+            <section class="lyric-book">
+                <div class="queue-head"><h2>Lời bài hát</h2><button type="button" class="btn-control" id="btn-fetch-live-lyrics" onclick="fetchLiveLyrics()" aria-label="Tìm lời bài hát" title="Tìm lời bài hát"><svg class="nrx-icon" aria-hidden="true"><use href="#nrx-repeat"/></svg></button></div>
+                <button type="button" id="nr-follow" class="btn btn-secondary" hidden>Theo dòng đang phát</button>
+                <div class="nr-lyrics"><div id="lyrics-display"></div></div>
+            </section>
+            <p class="track-description">@item.Description</p>
+        }
+    </div>
+</section>
 @section Scripts {
     <script>
         const songData = {
@@ -29,21 +47,53 @@
             videoUrl: @Json.Serialize(Model.PortfolioItem.VideoUrl ?? ""),
             title: @Json.Serialize(Model.PortfolioItem.Title ?? ""),
             imageUrl: @Json.Serialize(Model.PortfolioItem.ImageUrl ?? ""),
-            artist: @Json.Serialize(Model.PortfolioItem.Artist ?? "Unknown")
+            artist: @Json.Serialize(Model.PortfolioItem.Artist ?? "Unknown"),
+            isFavorite: @Json.Serialize(Model.PortfolioItem.IsFavorite)
         };
 
+        const detailHeart = document.querySelector('#detail-heart');
+        function showFavorite(value) {
+            songData.isFavorite = value;
+            if (!detailHeart) return;
+            detailHeart.setAttribute('aria-pressed', String(value));
+            detailHeart.querySelector('i').className = value ? 'fas fa-heart' : 'far fa-heart';
+        }
+        window.addEventListener('favoriteChanged', ({detail}) => {
+            if (detail.id === songData.id) showFavorite(detail.isFavorite);
+        });
+        detailHeart?.addEventListener('click', async () => {
+            detailHeart.disabled = true;
+            try {
+                const response = await fetch('?handler=ToggleHeart&id=' + songData.id, {
+                    method: 'POST',
+                    headers: { RequestVerificationToken: getAntiforgeryToken(), 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw Error();
+                window.dispatchEvent(new CustomEvent('favoriteChanged', {detail:{ id:songData.id, isFavorite:data.isFavorite }}));
+            } catch {
+                window.showToast('Chưa lưu được yêu thích. Hãy thử lại.', 'warning');
+            } finally {
+                detailHeart.disabled = false;
+            }
+        });
         let rawLyrics = @Json.Serialize(Model.PortfolioItem.Lyrics ?? "");
         const lyricsContainer = document.getElementById('lyrics-display');
         let lyricsData = @Json.Serialize(LrcParser.Parse(Model.PortfolioItem.Lyrics));
-        let isVideoOpen = false;
+        window.addEventListener('playerPlayStateChange', ({detail}) => {
+            if (!lyricsContainer) return;
+            const playing = detail.currentSong?.id === songData.id && detail.isPlaying;
+            document.getElementById('play-label').textContent = playing ? "Tạm dừng" : "Phát nhạc";
+            document.querySelector('#details-play-icon use').setAttribute("href", playing ? "#nrx-pause" : "#nrx-play");
+        });
 
         document.addEventListener("DOMContentLoaded", function() {
             // Phát nhạc do người dùng chủ động.
-            renderLyricsUI();
+            if (lyricsContainer) renderLyricsUI();
         });
 
         function playCurrentSong() {
-            if (songData.audioUrl) playMusic(songData, [songData]);
+            if (songData.audioUrl) playOrToggle(songData, [songData]);
         }
 
         // --- 1. XỬ LÝ VIDEO CHẾ ĐỘ YOUTUBE / MP4 ---
@@ -63,7 +113,7 @@
 
             if (!videoSection || !songData.videoUrl) return;
 
-            isVideoOpen = !isVideoOpen;
+            const isVideoOpen = videoSection.hidden;
             if (isVideoOpen) {
                 window.renderNightVideo(target, songData);
                 videoSection.hidden = false;
@@ -94,7 +144,9 @@
                         cue.type = 'button';
                         cue.className = 'lyrics-line text-start border-0 bg-transparent';
                         cue.id = 'line-' + index;
-                        cue.textContent = line.text;
+                        const stamp = document.createElement('span');
+                        stamp.textContent = Math.floor(line.time / 60) + ':' + String(Math.floor(line.time % 60)).padStart(2, '0');
+                        cue.append(stamp, document.createTextNode(line.text));
                         cue.addEventListener('click', () => seekTo(line.time));
                         lyricsContainer.appendChild(cue);
                     });
@@ -107,11 +159,9 @@
             } else {
                 lyricsContainer.innerHTML = `
                     <div class="text-center py-5">
-                        <i class="fas fa-compact-disc fa-3x text-muted mb-3"></i>
+
                         <p class="text-muted mb-3">Chưa có lời bài hát cho bài này.</p>
-                        <button class="btn btn-outline-success btn-sm rounded-pill" onclick="fetchLiveLyrics()">
-                            <i class="fas fa-bolt me-1"></i> Tự động tìm trên LRCLIB ngay
-                        </button>
+
                     </div>`;
             }
         }
@@ -132,7 +182,7 @@
                     rawLyrics = data.lyrics;
                     lyricsData = data.lines || [];
                     renderLyricsUI();
-                    if (window.showToast) window.showToast('✅ Đã tải và đồng bộ lời bài hát thành công!', 'success');
+                    if (window.showToast) window.showToast('Đã tải và đồng bộ lời bài hát thành công!', 'success');
                 } else {
                     if (window.showToast) window.showToast('Không tìm thấy lời bài hát trên LRCLIB.', 'warning');
                 }
@@ -142,13 +192,14 @@
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-bolt me-1"></i> Tìm Lyrics tự động';
+                    btn.innerHTML = '<svg class="nrx-icon" aria-hidden="true"><use href="#nrx-repeat"/></svg>';
                 }
             }
         }
 
         // --- 3. ĐỒNG BỘ LỜI BÀI HÁT THEO THỜI GIAN THỰC ---
         window.addEventListener('audioTimeUpdate', function(e) {
+            if (!lyricsContainer || audio.getAttribute("src") !== songData.audioUrl) return;
             const currentTime = e.detail.currentTime;
             let activeIndex = -1;
 
