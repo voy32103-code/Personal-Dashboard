@@ -536,7 +536,7 @@ body.nr .studio-room .key:focus-visible {
 .files .folders {
   display: none;
 }
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .studio-room .scene {
     display: block;
     min-height: auto;
@@ -705,7 +705,7 @@ body.nr .studio-room .key:focus-visible {
 .meter:nth-of-type(3):before {
   background-image: url(stat-2.webp);
 }
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .mochi .meter {
     margin: 0.25em 0;
   }
@@ -730,7 +730,7 @@ body.nr .studio-room .key:focus-visible {
   }
 }
 
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .studio-room .samples button {
     aspect-ratio: auto;
     padding: 6px;
@@ -874,7 +874,7 @@ body.nr .studio-room .key:focus-visible {
   accent-color: var(--mint);
   cursor: pointer;
 }
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .focus-space .painting {
     aspect-ratio: 1086/762;
   }
@@ -1181,7 +1181,7 @@ body.nr .studio-room .key:focus-visible {
   flex: 1;
   color: var(--cream);
 }
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .studio-room .town {
     background-size: 100% auto;
     padding: 49vw 12px 16px;
@@ -1267,7 +1267,7 @@ body.nr .studio-room .key:focus-visible {
     box-shadow: 0 3px #200d2a;
   }
 }
-@media (max-width: 950px), (max-aspect-ratio: 1/1) {
+@media (max-width: 880px), (max-aspect-ratio: 1/1) {
   .study .painting {
     --tile: clamp(69px, 11.8dvh, 105px);
   }
@@ -1334,7 +1334,7 @@ body.nr .studio-room .key:focus-visible {
     background-repeat: no-repeat;
   }
 }
-@media (min-width: 951px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 881px) and (min-aspect-ratio: 1/1) {
   .place a,
   .place strong {
     overflow: hidden;
@@ -1365,7 +1365,7 @@ body.nr .studio-room .key:focus-visible {
 }
 
 /* Keep the primary actions above the dock on shorter laptops. */
-@media (min-width: 951px) and (max-height: 790px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 881px) and (max-height: 790px) and (min-aspect-ratio: 1/1) {
   .studio-room .board {
     padding: 1.25%;
     margin-block: 1%;
@@ -1394,7 +1394,7 @@ body.nr .studio-room .key:focus-visible {
     width: 3.5em;
   }
 }
-@media (max-width: 950px) and (min-width: 661px) {
+@media (max-width: 880px) and (min-width: 661px) {
   .focus-space .board {
     padding: 12px 20px;
   }
@@ -1407,7 +1407,7 @@ body.nr .studio-room .key:focus-visible {
   }
 }
 
-@media (min-width: 951px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 881px) and (min-aspect-ratio: 1/1) {
   .countdown {
     font-size: min(2.45cqw, calc(var(--height) * 0.034));
   }
@@ -1417,4 +1417,84 @@ body.nr .studio-room .key:focus-visible {
   #sessions {
     font-size: min(1.6cqw, calc(var(--height) * 0.024));
   }
+}
+
+/* Responsive desktop layout */
+/* Fit scenery and interactive targets to the same stage, even on wide displays. */
+@media (min-width: 881px) and (min-aspect-ratio: 1/1) {
+  .studio-room {
+    --height: min(var(--stage), 59vw);
+    --frame: min(100%, var(--height) * 2.33);
+    font-size: clamp(16px, min(1.45vw, 2.4dvh), 24px);
+    background: radial-gradient(ellipse, #622752, #23132e 84%);
+    min-height: var(--stage);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  .studio-room .scene {
+    width: var(--frame);
+    margin-inline: auto;
+    min-height: var(--height);
+    box-shadow: 0 0 36px #17092099;
+    background-color: #351637;
+  }
+  .studio-room .board {
+    width: clamp(304px, 31%, 560px);
+    margin: min(1.4vw, 2.3dvh);
+    margin-left: 0;
+    padding: clamp(12px, min(1.7vw, 2.5dvh), 32px);
+  }
+  .studio-room .mochi .board { width: clamp(328px, 35%, 640px); }
+  .studio-room h1, .studio-room h2 {
+    font-size: clamp(22px, min(2.2vw, 3.65dvh), 40px);
+  }
+  .studio-room .key { padding-inline: .75em; }
+  .studio-room .actions .key { padding-inline: .35em; }
+  .studio-room .samples button {
+    aspect-ratio: auto;
+    height: clamp(62px, var(--height) * .16, 152px);
+    padding: 5%;
+  }
+  .studio-room .samples img { max-height: 100%; }
+  .studio-room .mochi .key img { width: min(4em, 8dvh); }
+  .studio-room .mochi .meter { margin-block: min(.6em, 1dvh); }
+  .studio-room .focus-space .board {
+    max-height: calc(var(--height) - 4.6dvh);
+    scrollbar-color: var(--line) var(--ink);
+  }
+  .focus-space .sound { margin-block: min(1dvh, 10px); }
+  .focus-space .timer-keys { font-size: min(2.6cqw, 2.8dvh); }
+  .focus-space .timer-keys .key { min-height: 44px; }
+  .studio-room .screen h1 { font-size: 1.05em; }
+  .studio-room .screen h2 { font-size: clamp(22px, min(2.3vw, 3.6dvh), 40px); }
+  .files article img { max-height: 100%; object-fit: contain; background: var(--ink); }
+  #conversation { height: var(--height); min-width: 305px; padding: 1em; }
+  #messages, #shared-queue { scrollbar-color: var(--line) var(--ink); }
+  .studio-room .party-title h1 { font-size: 1.45em; }
+  .studio-room .spot span { visibility: hidden; }
+  .studio-room .spot:is(:hover, :focus-visible) span { visibility: visible; }
+  .studio-room .spot-radio span, .studio-room .spot-tapes span { bottom: 82%; }
+}
+@media (min-width: 881px) and (max-height: 790px) and (min-aspect-ratio: 1/1) {
+  .studio-room .board { padding: 1.9dvh; }
+  .studio-room .board h1 { margin-bottom: 6px; }
+  .studio-room .samples { margin-block: 1.3dvh; }
+  .studio-room .board .tabs { margin-bottom: 1.2dvh; }
+  .studio-room .board .actions { margin-top: 1.7dvh; }
+  .studio-room .board .tones button { height: 40px; width: 40px; }
+  .focus-space .board h2 { margin-block: 1.6dvh; padding-top: 1.8dvh; }
+  .focus-space .sound input { height: 30px; }
+  .files article { gap: .7em; padding: .7em; }
+  .files .actions { margin-top: .6em; }
+  .studio-room .files .key { font-size: 15px; min-height: 40px; }
+  .studio-room .screen h1 a { min-height: 0; }
+  .studio-room .mochi .actions { padding-top: 1.5dvh; }
+  .mochi .meter meter { height: 1.7em; }
+  .mochi #mood { margin-bottom: 6px; }
+  .mochi .key[data-care] { padding-block: .4em; }
+}
+@media (min-width: 881px) and (max-height: 580px) {
+  .studio-room .samples button { height: 52px; }
+  .studio-room .board .tones button { width: 36px; height: 36px; }
 }

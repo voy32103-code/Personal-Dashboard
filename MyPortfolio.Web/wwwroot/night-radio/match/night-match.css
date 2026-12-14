@@ -4074,3 +4074,205 @@ body.nr.radio-open .player-bar .nr-queue .queue-head button {
     display: none;
   }
 }
+
+/* Responsive desktop layout */
+/* The browser's usable height, including at OS scaling and browser zoom. */
+@media (min-width: 881px) {
+  body.nr {
+    --nr-player: clamp(82px, min(9.8vw, 21dvh - 50px), 148px);
+    --stage: max(384px, 100dvh - 58px - var(--nr-player) - 8px);
+    --space: clamp(10px, 2dvh, 22px);
+    font-size: clamp(16px, min(1.35vw, 2.3dvh), 22px);
+  }
+  html:has(body.nr) { scroll-padding-bottom: clamp(100px, 18dvh, 170px); }
+  .nr .main-view { min-height: var(--stage); }
+  .nr .nr-footer { margin-top: 24px; }
+  body.nr:not(.radio-open) .nr-deck {
+    max-width: 1780px;
+    margin-inline: auto;
+    gap: min(1vw, 18px);
+  }
+  body.nr:not(.radio-open) .dock-tape {
+    width: 100%;
+    max-height: calc(var(--nr-player) * .67);
+    background-size: contain;
+  }
+  body.nr:not(.radio-open) .nr-track {
+    padding: clamp(3px, .65dvh, 10px) min(1vw, 20px);
+    line-height: 1.2;
+  }
+  body.nr:not(.radio-open) .nr-track #current-title {
+    font-size: clamp(16px, min(1.62vw, 2.6dvh), 26px);
+  }
+  body.nr:not(.radio-open) .nr-track #current-desc {
+    font-size: clamp(14px, min(1.3vw, 2.1dvh), 21px);
+  }
+  body.nr:not(.radio-open) .nr-playback button {
+    height: clamp(44px, min(4.4vw, var(--nr-player) * .49), 68px);
+    width: clamp(44px, min(4.25vw, var(--nr-player) * .5), 66px);
+    font-size: clamp(22px, min(2.35vw, 3.5dvh), 36px);
+  }
+  body.nr:not(.radio-open) .nr-playback .btn-play-round {
+    height: clamp(48px, min(5.1vw, var(--nr-player) * .6), 80px);
+    width: clamp(56px, min(6vw, var(--nr-player) * .71), 94px);
+  }
+  .nr .nr-hero {
+    min-height: min(31.4vw, 530px, var(--stage) * .63);
+    padding-block: var(--space);
+  }
+  .nr .nr-hero-art .nr-scene-canvas { background-position: right 68%; }
+  .nr .nr-welcome h1 {
+    font-size: clamp(38px, min(4.98vw, 7.45dvh), 82px);
+    margin-block: 1.3dvh 1dvh;
+  }
+  .nr .nr-welcome p { font-size: clamp(16px, min(1.48vw, 2.3dvh), 25px); }
+  .nr .hero-actions { margin-top: 2.6dvh; }
+  .nr .hero-actions .btn {
+    font-size: clamp(16px, min(1.72vw, 2.55dvh), 26px);
+    padding: .55em 1.15em .7em;
+  }
+  .nr .shelf-head { padding-block: clamp(6px, 1dvh, 12px); }
+  .nr .shelf-head h2 { font-size: clamp(22px, min(2.65vw, 4dvh), 42px); }
+  .nr .discover .shelf-card { padding: clamp(7px, 1.25dvh, 16px); gap: min(1.2vw, 22px); }
+  .nr .discover .cover-link { width: clamp(64px, min(8.5vw, 12dvh), 138px); }
+  .nr .shelf-items .shelf-label h3 { font-size: clamp(17px, min(1.58vw, 2.65dvh), 26px); }
+  .nr .mast { min-height: clamp(108px, min(14vw, 21dvh), 240px); }
+  .nr .mast-library h1, .nr .mast-search h1 { font-size: clamp(30px, min(3.6vw, 5.5dvh), 60px); }
+  .nr .shelf .shelf-card .cover-link { width: clamp(58px, min(7vw, 10dvh), 116px); }
+  .nr .shelf .shelf-card { padding-inline: min(4vw, 68px); }
+  .nr .detail-layout { gap: min(4vw, 70px); align-items: start; padding-top: 0; }
+  .nr .detail-layout .album { max-width: calc(var(--stage) - 104px); width: 95%; margin: 12px auto; }
+  .nr .detail-layout.project .album { max-width: calc((var(--stage) - 90px) * 1.48); }
+  .nr .detail-copy h1, .nr .bio-name h1 { font-size: clamp(32px, min(4vw, 5.6dvh), 64px); margin-block: 1dvh; }
+  .nr .track-details, .nr .nr-detail-actions { margin-block: 1.2dvh; }
+  .nr .nr-lyrics { max-height: clamp(124px, var(--stage) - 41dvh, 400px); }
+  .nr .bio {
+    gap: var(--space) min(4vw, 60px);
+    padding-block: var(--space);
+    grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
+  }
+  .nr .bio .nr-portrait {
+    min-height: 0;
+    height: 100%;
+    max-height: min(38vw, var(--stage) - 12dvh, 650px);
+    object-position: center 21%;
+  }
+  .nr .bio-name { padding-bottom: 1dvh; }
+  .nr .bio-name p { font-size: 1.12em; }
+  .nr .skills { gap: 1.3dvh; margin-top: 1dvh; }
+  .nr .skills article { min-height: min(8.5vw, 12dvh); padding: 1.2dvh; }
+  .nr .skills img { max-width: min(10dvh, 110px); }
+  .nr .skills h3 { font-size: clamp(15px, min(1.4vw, 2.45dvh), 22px); }
+  .nr .skills p { font-size: clamp(14px, min(1.12vw, 2.1dvh), 19px); }
+  .nr .bio .btn { min-height: clamp(44px, 7dvh, 72px); }
+  .nr .letter, .nr .nr-login, .nr .confirmation, .nr .signal {
+    min-height: min(var(--stage), 850px);
+  }
+  .nr .letter {
+    max-width: max(982px, var(--stage) * 2.32);
+    margin-inline: auto;
+    padding-right: 0;
+    column-gap: 2%;
+    grid-template-columns: 56% 42%;
+  }
+  .nr .letter aside {
+    max-height: min(var(--stage), 850px, 49vw);
+    width: 100%;
+    height: 100%;
+    background-size: 100% 26.6%, 30.164% 26.65%, 100% 73.55%;
+    background-position: left top, right top, center bottom;
+  }
+  .nr .letter h1 { font-size: clamp(32px, min(3.85vw, 5.6dvh), 60px); }
+  .nr .letter section {
+    padding: clamp(14px, 2.6dvh, 34px);
+    margin-block: 1.5dvh;
+    align-self: center;
+  }
+  .nr .letter h2 { font-size: clamp(24px, min(2.8vw, 4dvh), 42px); margin-bottom: 1.8dvh; }
+  .nr .letter label { font-size: 1.04em; }
+  .nr .letter textarea { height: clamp(86px, 16dvh, 196px); min-height: 80px; }
+  .nr .letter .btn { min-height: clamp(44px, 7dvh, 60px); }
+  .nr .nr-login, .nr .confirmation { padding-block: var(--space); }
+  .nr .nr-login {
+    background-size: max(29%, (100% - 470px) / 2) 100%;
+  }
+  .nr .nr-login section { gap: clamp(8px, 1.4dvh, 18px); padding-block: 2dvh; }
+  .nr .nr-login h1 { font-size: clamp(26px, 4dvh, 42px); }
+  .nr .nr-login .mb-4, .nr .letter .mb-4 { margin-bottom: clamp(8px, 1.55dvh, 18px) !important; }
+  .nr .signal { padding-block: var(--space); gap: var(--space); }
+  .nr .signal strong { font-size: min(12.5vw, 18dvh, 210px); }
+  .nr .mast-editor, .nr .mast-mix { min-height: clamp(86px, min(12vw, 16dvh), 196px); }
+  .nr .studio-tabs { margin-bottom: 1.5dvh; }
+  .nr .studio-actions { margin-top: 1.5dvh; padding-top: 1.5dvh; }
+  .nr .studio .mast-editor { padding-block: 6px; }
+  .nr .studio .mast-editor h1 { margin-top: 0; font-size: clamp(26px, 4.25dvh, 52px); }
+  .nr .studio .nr-back, .nr .main-view > .nr-back { min-height: 38px; }
+  .nr .studio-fields { row-gap: clamp(10px, 1.7dvh, 20px); }
+  .nr .studio .dropbox { min-height: clamp(160px, 27dvh, 230px); padding: 8px; }
+  .nr .studio .dropbox img { height: clamp(65px, 11dvh, 105px); }
+  .nr .studio .studio-track { margin-bottom: 1.4dvh; }
+  .nr .studio .studio-track img { max-height: min(12dvh, 120px); }
+  .nr .studio .studio-track ~ .btn { margin-bottom: 1.3dvh; }
+  .nr .studio textarea { min-height: 80px; height: clamp(84px, 16dvh, 200px); }
+  .nr #lyrics-textarea { height: clamp(135px, 24dvh, 300px); }
+}
+@media (min-width: 941px) and (max-width: 1120px) {
+  .nr #site-nav { gap: 1.6vw; }
+  .nr .nr-brand { font-size: 17px; gap: 8px; }
+  .nr #site-nav > a { white-space: nowrap; }
+}
+@media (min-width: 881px) and (max-height: 760px) {
+  .nr .nr-hero { min-height: min(31vw, var(--stage) * .62); }
+  .nr .nr-welcome h1 { margin-block: .9dvh; }
+  .nr .hero-actions { margin-top: 1.9dvh; }
+  .nr .nr-hero .nr-hero-art { width: min(67%, 116dvh); }
+  .nr .main-view .btn { min-height: 44px; padding-block: .44em .56em; }
+  .nr .nr-login .external:after { margin-top: 3px; font-size: 14px; }
+  .nr .nr-login section { padding-block: 12px; gap: 7px; }
+  .nr .nr-login h1:before { height: 26px; }
+  .nr .nr-login .mb-4, .nr .letter .mb-4 { margin-bottom: 8px !important; }
+  .nr .main-view :is(.letter,.nr-login,.studio) input:not([type="checkbox"],[type="file"]) {
+    min-height: 40px; padding-block: 5px;
+  }
+  .nr .letter textarea { height: 13dvh; }
+  .nr .letter section { padding-block: 14px; }
+  .nr .letter h2 { margin-bottom: 10px; }
+  .nr .bio { row-gap: 10px; padding-block: 12px; }
+  .nr .bio .nr-portrait { max-height: calc(var(--stage) - 88px); }
+  .nr .skills article { gap: 8px; }
+  .nr .nr-login .machine-frame { border-width: 8px; }
+  .nr .nr-login .machine-frame h1 { font-size: 25px; }
+  .nr .nr-login .machine-frame h1:before { display: inline-block; margin: 0 .5em 0 0; vertical-align: middle; }
+  .nr .detail-copy > p { margin-block: 8px; }
+  .nr .nr-lyrics { max-height: clamp(98px, var(--stage) - 344px, 200px); }
+  .nr .studio-tabs button { padding-block: 6px; }
+  .nr .studio .mast-editor { min-height: 94px; }
+  .nr .studio .mast-editor .nr-back { margin-block: 0; }
+  .nr .studio .studio-actions { margin-top: 9px; padding-top: 8px; }
+  .nr .lyric-book { padding: 6px 16px; }
+  .nr .lyric-book .queue-head { margin-bottom: 2px; }
+}
+@media (min-width: 881px) and (max-height: 640px) {
+  .nr .studio .mast-editor { min-height: 76px; padding-block: 2px; }
+  .nr .studio .studio-track img { max-height: 10dvh; }
+  .nr .studio .validation-summary-valid { display: none; }
+  .nr .studio-tabs { margin-bottom: 7px; }
+  .nr .studio .studio-actions { margin-top: 6px; padding-top: 6px; }
+  .nr .studio-fields { row-gap: 7px; }
+}
+@media (min-width: 881px) and (max-height: 580px) {
+  .nr .nr-hero { min-height: min(30vw, var(--stage) * .59); }
+  .nr .bio { padding-block: 6px; row-gap: 6px; }
+  .nr .bio-name p { font-size: 1em; }
+  .nr .skills article { padding: 4px; }
+  .nr .skills img { max-width: 36px; }
+  .nr .letter section { padding-block: 8px; margin-block: 4px; }
+  .nr .letter textarea { min-height: 66px; }
+  .nr .studio .mast-editor { flex-direction: row; align-items: center; gap: 20px; min-height: 54px; }
+  .nr .studio .mast-editor h1 { margin: 0; }
+  .nr .studio textarea { min-height: 68px; height: 68px; }
+  .nr #lyrics-textarea { height: 112px; }
+}
+@media (min-width: 820px) and (orientation: landscape) and (max-height: 620px) {
+  body.nr.radio-open .player-bar { --pw: clamp(250px, 53.7dvh, 332px); }
+}
