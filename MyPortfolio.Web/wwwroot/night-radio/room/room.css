@@ -179,16 +179,21 @@ body.nr .studio-room .key:focus-visible {
   clip-path: polygon(85% 32%, 92% 23%, 99% 26%, 96% 48%, 90% 74%, 86% 63%);
 }
 .study-art .lamp-art {
-  inset: 50% 56% 25% 29%;
+  inset: 47% 62.4% 25.6% 27.8%;
   background: center bottom/contain no-repeat;
   filter: drop-shadow(0 0 22px #ff8c25);
 }
 .custom-lamp .glow {
+  z-index: 1;
+  pointer-events: none;
   background: radial-gradient(
-    ellipse 13% 26% at 36% 58%,
+    ellipse 15% 32% at 33% 60%,
     #ffab32a6,
     transparent
   );
+}
+.study-art .hotspots {
+  z-index: 2;
 }
 .study-art:after {
   content: "";
@@ -204,19 +209,50 @@ body.nr .studio-room .key:focus-visible {
   background: linear-gradient(30deg, #7427d455, #2d39bf77, #7c2ffc66);
 }
 .study-art .rain {
-  inset: 4% 19% 54% 41%;
-  background: repeating-linear-gradient(
-    112deg,
-    transparent 0 26px,
-    #fff2 27px,
-    transparent 29px 83px
-  );
-  animation: drizzle 2.5s linear infinite;
+  display: none;
 }
-@keyframes drizzle {
-  to {
-    background-position: 0 222px;
-  }
+/* Complete the missing corner of the CRT bezel with its matching room sprite. */
+.study-art::before {
+  content: "";
+  position: absolute;
+  left: 13.86%;
+  top: 53.81%;
+  width: 14%;
+  height: 28.5%;
+  background: url(pc.webp) center / 100% 100%;
+  clip-path: polygon(16% 0, 28% 0, 28% 19%, 1% 19%, 1% 15%, 14% 6%);
+  pointer-events: none;
+}
+.study-art .study-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.room-clock .motion-switch {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -5px;
+  cursor: pointer;
+  color: var(--cream);
+  border-radius: 5px;
+}
+.motion-switch::before {
+  content: "";
+  width: 13px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(0 0,38% 0,38% 100%,62% 100%,62% 0,100% 0,100% 100%,0 100%);
+}
+.motion-switch[data-paused="true"]::before {
+  clip-path: polygon(0 0,100% 50%,0 100%);
+}
+.room-clock .motion-switch:is(:hover, :focus-visible) {
+  color: var(--mint);
+  background: #9d59885e;
 }
 .room-clock {
   display: flex;
@@ -600,6 +636,9 @@ body.nr .studio-room .key:focus-visible {
     min-height: 44px;
     height: 44px;
   }
+  .room-clock img {
+    display: none;
+  }
   .room-clock {
     font-size: 16px;
     gap: 0.25em;
@@ -672,9 +711,11 @@ body.nr .studio-room .key:focus-visible {
   display: none;
 }
 .study-art[data-tone="1"] .rain {
+  display: block;
   background: url(sunset.webp) center/100% 100%;
   animation: none;
   inset: 3% 18.8% 51% 41.2%;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 94% 62%, 88% 68%, 83% 82%, 81% 85%, 76% 86%, 72% 91%, 41% 91%, 36% 87%, 32% 83%, 25% 72%, 18% 72%, 11% 77%, 6% 84%, 3% 80%, 0 76%);
 }
 .meter output {
   white-space: nowrap;

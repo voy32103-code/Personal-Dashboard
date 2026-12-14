@@ -16,6 +16,7 @@
             <div class="study-art">
                 <div class="rain"></div><div class="plant"></div><div class="chair"></div>
                 <div class="glow"></div><div class="lamp-art"></div>
+                <canvas class="study-motion" width="1587" height="762" aria-hidden="true"></canvas>
                 <div class="hotspots">
                 @foreach (var (key, label, href) in spots) {
                     <a class="spot spot-@key" href="@href"><span>@label</span></a>
@@ -23,7 +24,8 @@
                 <button class="spot spot-radio" data-open-radio><span>Mở radio</span></button>
                 </div>
             </div>
-            <div class="room-clock"><span aria-hidden="true">☾</span> <time></time><img src="~/night-radio/room/rain.webp" alt="Mưa trong phòng" /></div>
+            <div class="room-clock"><time></time><img src="~/night-radio/room/rain.webp" alt="" />
+                <button type="button" class="motion-switch" hidden aria-label="Dừng chuyển động trong phòng"></button></div>
             <a class="key decorate" href="/Room/decor">✦ Trang trí</a>
         </div>
         <aside id="decor" class="board" hidden>
@@ -90,6 +92,7 @@
 @section Scripts {
     <script id="room-tracks" type="application/json">@Json.Serialize(Model.Items.Where(t => !string.IsNullOrWhiteSpace(t.AudioUrl)).Select(t => new {t.Id,t.Title,t.AudioUrl,t.VideoUrl,t.ImageUrl,t.Artist,t.IsFavorite}))</script>
     <script src="~/night-radio/room/room.js" asp-append-version="true" defer></script>
+    <script src="~/night-radio/room/study-motion.js" asp-append-version="true" defer></script>
     <script src="~/night-radio/room/focus.js" asp-append-version="true" defer></script>
     <script src="~/night-radio/room/listening.js" asp-append-version="true" defer></script>
 }

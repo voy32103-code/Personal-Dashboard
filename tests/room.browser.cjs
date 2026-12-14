@@ -28,6 +28,24 @@ async function test(b, scenario) {
 async function studio({ p, click, go, wait, errors, posts }) {
   await go("/Room");
   await p.setViewportSize({ width: 1440, height: 900 });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  const motion = ".motion-switch";
+  await p.waitForSelector(motion + '[data-paused="false"]');
+  // Sample only the window panes. The lamp and clock should not affect the check.
+  const rain = () => p.evaluate(() => {
+    const ctx = document.querySelector(".study-motion").getContext("2d");
+    return Array.from(ctx.getImageData(660, 30, 152, 135).data).filter((_, i) => i % 4 === 3);
+  });
+  const moving = await rain();
+  await wait(350);
+  assert.notDeepEqual(await rain(), moving);
+  await click(motion);
+  const frozen = await rain();
+  await wait(350);
+  assert.deepEqual(await rain(), frozen);
+  await p.reload();
+  await p.waitForSelector(motion + '[data-paused="true"]');
+  await click(motion);
   await p.focus(".spot-computer");
   await p.keyboard.press("Enter");
   await p.waitForSelector(".files");
@@ -74,6 +92,9 @@ async function studio({ p, click, go, wait, errors, posts }) {
   await click("#nr-queue-list button");
   await wait(500);
   await p.keyboard.press("Escape");
+  await click(motion);
+  assert.equal(await p.evaluate(() => audio.paused), false);
+  await click(motion);
   await click(".spot-cat");
   assert.equal(await p.evaluate(() => audio.paused), false);
   await p.addInitScript(() => {
