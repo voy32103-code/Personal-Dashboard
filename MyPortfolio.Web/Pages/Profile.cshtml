@@ -37,7 +37,7 @@
                 <h1 class="glitch-title mb-2" data-text="@Model.FullName">@Model.FullName</h1>
 
                 <p class="text-white fw-bold mb-0 text-shadow-sm d-flex align-items-center gap-2">
-                    <span id="loc-counter">0</span> Lines of Code • @Model.Title
+                    @Model.Title
                 </p>
             </div>
         </div>
@@ -47,9 +47,13 @@
 <div class="container-fluid px-4 py-5" style="background: #121212; min-height: 600px; position: relative;">
 
     <div class="mb-5 d-flex align-items-center gap-4 flex-wrap">
-        <button class="neumorph-btn-round text-success" title="Play Intro" onclick="playIntro()">
-            <i class="fas fa-play fa-lg"></i>
-        </button>
+        @if (Model.HasIntro)
+        {
+            <button class="neumorph-btn-round text-success" title="Phát giới thiệu" onclick="playIntro()">
+                <i class="fas fa-play fa-lg"></i>
+            </button>
+        }
+        <a asp-page="/Contact" class="neumorph-btn-pill text-white text-decoration-none">Liên hệ</a>
 
         <a href="https://github.com/voy32103-code" target="_blank" rel="noopener noreferrer" class="neumorph-btn-pill text-white fw-bold text-uppercase text-decoration-none">
             <i class="fab fa-github me-2">
@@ -61,7 +65,7 @@
                 @Html.AntiForgeryToken()
                 <button type="submit"
                         class="neumorph-btn-round text-white fs-5"
-                        title="Download Live CV">
+                        title="Tải CV (PDF)">
                     <i class="fas fa-download"></i>
                 </button>
             </form>
@@ -121,39 +125,14 @@
             <h3 class="text-white fw-bold mb-4 ps-2 border-start border-4 border-warning">System Architecture</h3>
 
             <div class="cyber-card p-4 h-100">
-                <div class="d-flex align-items-center gap-2 mb-4">
-                    <div class="led-indicator"></div>
-                    <span class="text-uppercase fw-bold text-success small" style="letter-spacing:2px;">Live Production</span>
-                    <span class="ms-auto text-white-50 small font-monospace">VER: 2.0.0</span>
-                </div>
-
-                <div class="mb-4 text-center">
-                    <div style="width: 120px; height: 120px; margin: 0 auto; position: relative;">
-                        <svg viewBox="0 0 36 36" class="circular-chart green">
-                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            <path class="circle" stroke-dasharray="100, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        </svg>
-                        <div class="position-absolute top-50 start-50 translate-middle text-white fw-bold fs-4">100%</div>
-                    </div>
-                    <div class="text-white-50 small mt-2">Uptime (Render)</div>
-                </div>
-
-                <div class="mt-4 pt-3 border-top border-secondary">
-                    <div class="d-flex justify-content-between text-white-50 small mb-2">
-                        <span>Database:</span> <span class="text-info">Neon (PostgreSQL)</span>
-                    </div>
-                    <div class="d-flex justify-content-between text-white-50 small mb-2">
-                        <span>Caching:</span> <span class="text-warning fw-bold">Redis Singapore</span>
-                    </div>
-                    <div class="d-flex justify-content-between text-white-50 small mb-2">
-                        <span>Analytics:</span> <span class="text-success">Live Tracking</span>
-                    </div>
-                    <div class="d-flex justify-content-between text-white-50 small mb-3">
-                        <span>PDF Engine:</span> <span class="text-danger">QuestPDF (C#)</span>
-                    </div>
-                </div>
-
-               
+                <div class="text-white-50 small">Lượt tải CV</div>
+                <div class="fs-2 fw-bold mb-4">@Model.ProfileUser.CvDownloadCount.ToString("N0")</div>
+                <dl class="mb-0">
+                    <dt>Ứng dụng</dt><dd>ASP.NET Core 9 • Razor Pages</dd>
+                    <dt>Dữ liệu</dt><dd>PostgreSQL • EF Core</dd>
+                    <dt>Đồng bộ phát nhạc</dt><dd>SignalR</dd>
+                    <dt>Hồ sơ</dt><dd>CV dạng PDF và mã QR</dd>
+                </dl>
             </div>
         </div>
     </div>
@@ -161,22 +140,6 @@
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // 1. Hiệu ứng chạy số Lines of Code
-        const counter = document.getElementById("loc-counter");
-        const target = @Model.LinesOfCode;
-        const duration = 2000;
-        let startTimestamp = null;
-
-        const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            counter.innerText = Math.floor(progress * target).toLocaleString();
-            if (progress < 1) {
-                window.requestAnimationFrame(step);
-            }
-        };
-        window.requestAnimationFrame(step);
-
         // 2. Hiệu ứng thanh Progress bar
         document.querySelectorAll('.progress-bar').forEach(bar => {
             const width = bar.style.width;
@@ -190,14 +153,6 @@
         event.stopPropagation(); // Ngăn sự kiện click lan ra ngoài
         const box = document.getElementById("share-box");
         box.style.display = box.style.display === "none" ? "block" : "none";
-    }
-
-    function copyShareLink() {
-        const input = document.getElementById("share-link");
-        input.select();
-        navigator.clipboard.writeText(input.value).then(() => {
-            alert("Đã sao chép link profile!");
-        });
     }
 
     // Đóng Share Box khi click ra vùng khác trên web

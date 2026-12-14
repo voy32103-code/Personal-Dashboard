@@ -3,7 +3,7 @@ global:
 
 scrape_configs:
   - job_name: 'myportfolio'
-    # Scrape metrics từ ứng dụng .NET 8 đang chạy
+    # Scrape metrics từ ứng dụng .NET 9 đang chạy
     scrape_interval: 5s
     static_configs:
-      - targets: ['host.docker.internal:5020'] # Thay số port này bằng http port của .NET app của bạn khi chạy local
+      - targets: ['host.docker.internal:5026']

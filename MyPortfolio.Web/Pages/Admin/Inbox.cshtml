@@ -1,0 +1,31 @@
+@page
+@model MyPortfolio.Web.Pages.Admin.InboxModel
+@{
+    ViewData["Title"] = "Hộp thư liên hệ";
+}
+<div class="container-fluid px-4 py-5">
+    <a asp-page="Dashboard" class="text-success">← Dashboard</a>
+    <h1 class="h2 my-4">Hộp thư liên hệ</h1>
+    @if (Model.Messages.Count == 0)
+    {
+        <p class="text-white-50">Chưa có lời nhắn.</p>
+    }
+    @foreach (var message in Model.Messages)
+    {
+        <article class="glass-panel p-4 mb-3 text-break">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong>@message.Name</strong>
+                <span class="text-white-50 small">@message.ReceivedAtUtc.ToString("dd/MM/yyyy HH:mm") UTC</span>
+            </div>
+            <a href="mailto:@message.Email" class="text-success">@message.Email</a>
+            <p class="mt-3 mb-0" style="white-space:pre-wrap">@message.Message</p>
+        </article>
+    }
+    <div class="d-flex gap-3">
+        <a asp-page="Inbox" class="btn btn-outline-light">Mới nhất</a>
+        @if (Model.OlderThan.HasValue)
+        {
+            <a asp-page="Inbox" asp-route-before="@Model.OlderThan" class="btn btn-outline-light">Cũ hơn →</a>
+        }
+    </div>
+</div>

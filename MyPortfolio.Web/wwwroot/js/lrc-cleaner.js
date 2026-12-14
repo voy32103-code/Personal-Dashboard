@@ -13,16 +13,16 @@ function cleanLRCContent(content, options) {
     const cleanedLines = [];
 
     // Regex token timestamp: [MM:SS.ms], chấp nhận phút từ 2 chữ số trở lên (\d{2,}), ms 2 hoặc 3 chữ số (\d{2,3})
-    const timestampTokenRegex = /\[(\d{2,}:\d{2}(?:\.\d{2,3})?)\]/g;
+    const timestampTokenRegex = /\[(\d{2,}:\d{2}(?:[.:]\d{2,3})?)\]/g;
     // Regex timestamp cấp từ <MM:SS.ms>
-    const wordLevelRegex = /<\d{2,}:\d{2}(?:\.\d{2,3})?>/g;
+    const wordLevelRegex = /<\d{2,}:\d{2}(?:[.:]\d{2,3})?>/g;
 
     lines.forEach(line => {
         const trimmedLine = line.trim();
         if (!trimmedLine) return;
 
         // Tìm chuỗi các timestamp ở đầu dòng
-        const initialMatch = trimmedLine.match(/^(\s*\[\d{2,}:\d{2}(?:\.\d{2,3})?\])+/);
+        const initialMatch = trimmedLine.match(/^(\s*\[\d{2,}:\d{2}(?:[.:]\d{2,3})?\])+/);
         if (!initialMatch) {
             // Bỏ qua metadata [ti:], [ar:], [al:], [by:] hoặc plain text không có timestamp
             return;
@@ -65,12 +65,12 @@ function cleanLRCContent(content, options) {
         }
     });
 
-    return cleanedLines.join('\n');
+    return cleanedLines.length ? cleanedLines.join('\n') : content.trim();
 }
 
 function isLrcFormat(content) {
     if (!content) return false;
-    return /\[\d{2,}:\d{2}(?:\.\d{2,3})?\]/.test(content);
+    return /\[\d{2,}:\d{2}(?:[.:]\d{2,3})?\]/.test(content);
 }
 
 if (typeof window !== 'undefined') {

@@ -12,7 +12,8 @@ namespace MyPortfolio.Web.Infrastructure
 
     public static class LrcParser
     {
-        private static readonly Regex LrcRegex = new Regex(@"^\s*\[(\d{2,}):(\d{2})(?:[.:](\d{2,3}))?\](.*)", RegexOptions.Compiled);
+        private static readonly Regex Timestamp = new(
+            @"\G\s*\[([0-9]{2,}):([0-9]{2})(?:[.:]([0-9]{2,3}))?\]", RegexOptions.Compiled);
 
         public static List<LrcLine> Parse(string? lrcContent)
         {
@@ -23,24 +24,24 @@ namespace MyPortfolio.Web.Infrastructure
             var lines = lrcContent.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (var line in lines)
             {
-                var match = LrcRegex.Match(line);
-                if (match.Success)
+                var offset = 0;
+                var times = new List<double>();
+                while (true)
                 {
-                    int minutes = int.Parse(match.Groups[1].Value);
-                    int seconds = int.Parse(match.Groups[2].Value);
-                    double msValue = 0;
-                    if (match.Groups[3].Success)
-                    {
-                        string msStr = match.Groups[3].Value;
-                        msValue = double.Parse(msStr) / Math.Pow(10, msStr.Length);
-                    }
-                    double time = minutes * 60 + seconds + msValue;
-                    string text = match.Groups[4].Value.Trim();
-                    result.Add(new LrcLine { Time = time, Text = text });
+                    var match = Timestamp.Match(line, offset);
+                    if (!match.Success || !int.TryParse(match.Groups[1].Value, out var minutes)) break;
+                    var fraction = match.Groups[3].Value;
+                    var seconds = int.Parse(match.Groups[2].Value);
+                    var subsecond = fraction.Length == 0 ? 0 : int.Parse(fraction) / Math.Pow(10, fraction.Length);
+                    times.Add(minutes * 60d + seconds + subsecond);
+                    offset += match.Length;
                 }
-            }
 
-            return result;
+                var text = line[offset..].Trim();
+                foreach (var time in times)
+                    result.Add(new LrcLine { Time = time, Text = text });
+            }
+            return result.OrderBy(l => l.Time).ToList();
         }
     }
 }

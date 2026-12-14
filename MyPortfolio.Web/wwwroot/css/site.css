@@ -564,3 +564,12 @@ body {
         width: 90%;
     }
 }
+
+.lyrics-line {
+    color: #b7bdc9;
+    line-height: 1.6;
+}
+
+.lyrics-line.active, .lyrics-line:hover, .lyrics-line:focus-visible {
+    color: var(--spotify-green);
+}

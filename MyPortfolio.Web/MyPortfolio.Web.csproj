@@ -27,6 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="wwwroot/uploads/HungYen_CV.pdf" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\MyPortfolio.Core\MyPortfolio.Core.csproj" />
     <ProjectReference Include="..\MyPortfolio.Infrastructure\MyPortfolio.Infrastructure.csproj" />
   </ItemGroup>

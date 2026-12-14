@@ -14,6 +14,7 @@ namespace MyPortfolio.Infrastructure.Data
         public DbSet<PortfolioItem> PortfolioItems { get; set; }
         public new DbSet<User> Users { get; set; }
         public DbSet<DownloadLog> DownloadLogs { get; set; }
+        public DbSet<ContactMessage> ContactMessages { get; set; }
 
         // L-2: Thêm OnModelCreating với indexes để PostgreSQL không bị full table scan
         protected override void OnModelCreating(ModelBuilder builder)

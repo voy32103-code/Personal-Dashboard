@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using MyPortfolio.Core.Entities;
 using MyPortfolio.Infrastructure.Data;
 using Microsoft.Extensions.Caching.Distributed;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 using System.Text.Json;
 using MyPortfolio.Web.Infrastructure;
 
@@ -29,17 +26,19 @@ namespace MyPortfolio.Web.Pages
         private readonly IDistributedCache _cache;
         private readonly ILogger<ProfileModel> _logger;
 
-        public ProfileModel(ApplicationDbContext context, IDistributedCache cache, ILogger<ProfileModel> logger)
+        private readonly IWebHostEnvironment? _environment;
+
+        public ProfileModel(ApplicationDbContext context, IDistributedCache cache, ILogger<ProfileModel> logger,
+            IWebHostEnvironment? environment = null)
         {
             _context = context;
             _cache = cache;
             _logger = logger;
-            // M-5: QuestPDF.Settings.License được set trong Program.cs, không cần set lại ở đây
+            _environment = environment;
         }
 
         public User ProfileUser { get; set; } = default!;
-        public int LinesOfCode { get; set; } = 2700;
-        public string GithubUrl { get; set; } = "https://github.com/vohungyen";
+        public bool HasIntro => _environment?.WebRootFileProvider.GetFileInfo("audio/intro.mp3").Exists == true;
         public List<SkillItem> Skills { get; set; } = new();
 
         public string FullName => ProfileUser?.Name ?? "VÕ HƯNG YÊN";
@@ -120,7 +119,7 @@ namespace MyPortfolio.Web.Pages
 
         private static List<SkillItem> BuildDefaultSkills() => new()
         {
-            new SkillItem { Name = ".NET 8 & System Architecture", Description = "Razor Pages, SignalR", Icon = "fab fa-microsoft", Color = "text-primary", Badge = "Core", BadgeColor = "bg-primary", Progress = 95 },
+            new SkillItem { Name = ".NET 9 & System Architecture", Description = "Razor Pages, SignalR", Icon = "fab fa-microsoft", Color = "text-primary", Badge = "Core", BadgeColor = "bg-primary", Progress = 95 },
             new SkillItem { Name = "Database & EF Core", Description = "Neon PostgreSQL & LINQ", Icon = "fas fa-database", Color = "text-info", Badge = "Data", BadgeColor = "bg-info", Progress = 90 },
             new SkillItem { Name = "Redis Distributed Caching", Description = "Cache-Aside, Performance", Icon = "fas fa-bolt", Color = "text-warning", Badge = "Speed", BadgeColor = "bg-warning text-dark", Progress = 85 },
             new SkillItem { Name = "Security & OAuth 2.0", Description = "Google Auth, Anti-Traversal", Icon = "fas fa-shield-alt", Color = "text-danger", Badge = "Sec", BadgeColor = "bg-danger", Progress = 88 }
@@ -131,50 +130,43 @@ namespace MyPortfolio.Web.Pages
         // ================================================================
         public async Task<IActionResult> OnPostDownloadCvAsync()
         {
-            // C-4: Không nhận id từ URL — luôn lấy profile user (tránh manipulation)
+            var webRoot = _environment?.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+            var path = Path.Combine(webRoot, "uploads", "HungYen_CV.pdf");
+            byte[] pdf;
+            try
+            {
+                pdf = await System.IO.File.ReadAllBytesAsync(path);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogWarning(ex, "Không thể đọc CV.");
+                return NotFound("Không thể đọc file CV.");
+            }
+            if (pdf.Length == 0) return NotFound("File CV trống.");
+
             var user = await _context.Users.OrderBy(u => u.Id).FirstOrDefaultAsync();
             if (user == null) return NotFound();
 
-            var ip = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-            var userAgent = Request?.Headers["User-Agent"].ToString() ?? "Unknown";
-
-            // Ghi Log vào DB
+            await using var transaction = _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync() : null;
             _context.DownloadLogs.Add(new DownloadLog
             {
                 UserId = user.Id,
                 DownloadedAt = DateTime.UtcNow,
-                IPAddress = ip,
-                UserAgent = userAgent
+                IPAddress = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "Unknown",
+                UserAgent = Request?.Headers.UserAgent.ToString() ?? "Unknown"
             });
-            await _context.SaveChangesAsync();
-
-            // Tăng bộ đếm tải CV nguyên tử (Hỗ trợ fallback khi chạy test với InMemory provider)
-            if (_context.Database.ProviderName?.Contains("InMemory") == true)
-            {
+            if (transaction == null)
                 user.CvDownloadCount++;
-                await _context.SaveChangesAsync();
-            }
             else
-            {
-                await _context.Users
-                    .Where(u => u.Id == user.Id)
+                await _context.Users.Where(u => u.Id == user.Id)
                     .ExecuteUpdateAsync(s => s.SetProperty(u => u.CvDownloadCount, u => u.CvDownloadCount + 1));
-            }
 
-            // Invalidate cache User để bảo đảm tính nhất quán dữ liệu (Data Consistency)
+            await _context.SaveChangesAsync();
+            if (transaction != null) await transaction.CommitAsync();
             await _cache.SafeRemoveAsync(CacheKeys.ProfileUser, _logger);
-
-            // Đọc file tĩnh PDF (HungYen_CV.pdf) từ thư mục wwwroot/uploads
-            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "HungYen_CV.pdf");
-
-            if (!System.IO.File.Exists(filePath))
-            {
-                return NotFound("Không tìm thấy file CV.");
-            }
-
-            var pdfBytes = await System.IO.File.ReadAllBytesAsync(filePath);
-
-            return File(pdfBytes, "application/pdf", "CV_FULLSTACKDEVELOPER_VOHUNGYEN.pdf");
+            await _cache.SafeRemoveAsync(CacheKeys.DashboardAnalytics, _logger);
+            return File(pdf, "application/pdf", "CV_FULLSTACKDEVELOPER_VOHUNGYEN.pdf");
         }
     }
 }

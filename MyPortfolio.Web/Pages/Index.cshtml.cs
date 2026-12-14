@@ -89,8 +89,7 @@ namespace MyPortfolio.Web.Pages
                 if (modeKey == "library")
                     query = query.Where(s => s.IsFavorite == true);
 
-                Projects = await query
-                    .OrderByDescending(s => s.CreatedDate)
+                Projects = await InDisplayOrder(query)
                     .Select(s => new PortfolioItemDto
                     {
                         Id = s.Id,
@@ -133,6 +132,37 @@ namespace MyPortfolio.Web.Pages
             await _cache.SafeRemoveAsync(CacheKeys.DashboardStats, _logger);
         }
 
+        // Mục mới chưa xếp thứ tự luôn xuất hiện ở đầu.
+        private static IOrderedQueryable<PortfolioItem> InDisplayOrder(IQueryable<PortfolioItem> items)
+            => items.OrderBy(p => p.SortOrder.HasValue).ThenBy(p => p.SortOrder)
+                .ThenByDescending(p => p.CreatedDate).ThenByDescending(p => p.Id);
+
+        public async Task<IActionResult> OnPostReorderAsync([FromBody] int[]? ids)
+        {
+            if (_authorizationService == null ||
+                !(await _authorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded)
+                return Forbid();
+
+            if (ids == null || ids.Length < 2 || ids.Distinct().Count() != ids.Length)
+                return BadRequest();
+
+            // Chỉ tráo các vị trí đang hiển thị, giữ nguyên vị trí của các mục bị lọc.
+            var items = await InDisplayOrder(_context.PortfolioItems).ToListAsync();
+            var byId = items.ToDictionary(p => p.Id);
+            if (ids.Any(id => !byId.ContainsKey(id))) return new ConflictResult();
+
+            var visible = ids.ToHashSet();
+            int next = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = visible.Contains(items[i].Id) ? byId[ids[next++]] : items[i];
+                item.SortOrder = i;
+            }
+            await _context.SaveChangesAsync();
+            await _cache.IncrementHomeProjectsVersionAsync(_logger);
+            return new JsonResult(new { success = true });
+        }
+
         // --- 4. TOGGLE TIM (POST) ---
         public async Task<IActionResult> OnPostToggleHeartAsync(int id)
         {
@@ -171,17 +201,12 @@ namespace MyPortfolio.Web.Pages
         // --- 5. ĐẾM LƯỢT NGHE (POST) ---
         public async Task<IActionResult> OnPostCountPlayAsync(int id)
         {
-            var affectedRows = await _context.PortfolioItems
-                .Where(p => p.Id == id)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PlayCount, p => p.PlayCount + 1));
+            var song = _context.PortfolioItems.Where(p => p.Id == id && !string.IsNullOrWhiteSpace(p.AudioUrl));
+            if (await song.ExecuteUpdateAsync(s => s.SetProperty(p => p.PlayCount, p => p.PlayCount + 1)) == 0)
+                return NotFound(new { success = false, message = "Không tìm thấy bài hát." });
 
-            if (affectedRows == 0)
-                return new JsonResult(new { success = false, message = "Không tìm thấy bài hát." });
-
-            var newCount = await _context.PortfolioItems
-                .Where(p => p.Id == id)
-                .Select(p => p.PlayCount)
-                .FirstOrDefaultAsync();
+            await _cache.SafeRemoveAsync(CacheKeys.DashboardStats, _logger);
+            var newCount = await song.Select(p => p.PlayCount).FirstOrDefaultAsync();
 
             return new JsonResult(new { success = true, newCount = newCount });
         }

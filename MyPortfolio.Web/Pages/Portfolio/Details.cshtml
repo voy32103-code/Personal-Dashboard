@@ -24,7 +24,7 @@
                 <span>•</span>
                 <span>@Model.PortfolioItem.CreatedDate.ToString("yyyy")</span>
                 <span>•</span>
-                <span><i class="fas fa-headphones me-1"></i>@Model.PortfolioItem.PlayCount lượt nghe</span>
+                <span><i class="fas fa-headphones me-1"></i><span id="details-play-count" data-id="@Model.PortfolioItem.Id">@Model.PortfolioItem.PlayCount</span> lượt nghe</span>
             </div>
 
             <div class="mt-4 d-flex gap-3 flex-wrap align-items-center">
@@ -92,7 +92,6 @@
                     <div class="text-muted">Đang tải lời bài hát...</div>
                 </div>
             </div>
-            <textarea id="raw-lyrics" style="display:none;">@Model.PortfolioItem.Lyrics</textarea>
         </div>
 
         <div class="col-lg-4">
@@ -133,27 +132,18 @@
             artist: @Json.Serialize(Model.PortfolioItem.Artist ?? "Unknown")
         };
 
-        let rawLyrics = document.getElementById('raw-lyrics').value;
+        let rawLyrics = @Json.Serialize(Model.PortfolioItem.Lyrics ?? "");
         const lyricsContainer = document.getElementById('lyrics-display');
-        let lyricsData = [];
+        let lyricsData = @Json.Serialize(LrcParser.Parse(Model.PortfolioItem.Lyrics));
         let isVideoOpen = false;
 
         document.addEventListener("DOMContentLoaded", function() {
-            // Tự động phát khi người dùng truy cập trang Details
-            if (songData.audioUrl && songData.audioUrl.length > 0) {
-                if (typeof playMusic === 'function') {
-                    playMusic(songData.audioUrl, songData.title, songData.imageUrl, '', songData.artist);
-                }
-            }
-
-            // Render lyrics
+            playCurrentSong();
             renderLyricsUI();
         });
 
         function playCurrentSong() {
-            if (typeof playMusic === 'function' && songData.audioUrl) {
-                playMusic(songData.audioUrl, songData.title, songData.imageUrl, '', songData.artist);
-            }
+            if (songData.audioUrl) playMusic(songData, [songData]);
         }
 
         // --- 1. XỬ LÝ VIDEO CHẾ ĐỘ YOUTUBE / MP4 ---
@@ -200,36 +190,24 @@
         }
 
         // --- 2. XỬ LÝ LYRICS ---
-        function parseLyrics(lrc) {
-            if (!lrc) return [];
-            const lines = lrc.split('\n');
-            const result = [];
-            lines.forEach(line => {
-                const match = line.match(/^\s*\[(\d{2,}):(\d{2})(?:[.:](\d{2,3}))?\](.*)/);
-                if (match) {
-                    const minutes = parseInt(match[1], 10);
-                    const seconds = parseInt(match[2], 10);
-                    let msValue = 0;
-                    if (match[3]) {
-                        const msStr = match[3];
-                        msValue = parseInt(msStr, 10) / Math.pow(10, msStr.length);
-                    }
-                    const time = minutes * 60 + seconds + msValue;
-                    result.push({ time, text: match[4].trim() });
-                }
-            });
-            return result;
-        }
-
         function renderLyricsUI() {
             if (rawLyrics && rawLyrics.trim().length > 0) {
-                lyricsData = parseLyrics(rawLyrics);
-                if (lyricsData.length > 0) {
-                    lyricsContainer.innerHTML = lyricsData.map((line, index) =>
-                        `<div class="lyrics-line" id="line-${index}" onclick="seekTo(${line.time})">${line.text}</div>`
-                    ).join('');
+                lyricsContainer.replaceChildren();
+                if (lyricsData.length) {
+                    lyricsData.forEach((line, index) => {
+                        const cue = document.createElement('button');
+                        cue.type = 'button';
+                        cue.className = 'lyrics-line text-start border-0 bg-transparent';
+                        cue.id = 'line-' + index;
+                        cue.textContent = line.text;
+                        cue.addEventListener('click', () => seekTo(line.time));
+                        lyricsContainer.appendChild(cue);
+                    });
                 } else {
-                    lyricsContainer.innerHTML = `<div class="text-white-50" style="white-space: pre-line; line-height: 1.8;">${rawLyrics}</div>`;
+                    const plain = document.createElement('div');
+                    plain.style.whiteSpace = 'pre-line';
+                    plain.textContent = rawLyrics;
+                    lyricsContainer.appendChild(plain);
                 }
             } else {
                 lyricsContainer.innerHTML = `
@@ -257,6 +235,7 @@
 
                 if (data.success && data.lyrics) {
                     rawLyrics = data.lyrics;
+                    lyricsData = data.lines || [];
                     renderLyricsUI();
                     if (window.showToast) window.showToast('✅ Đã tải và đồng bộ lời bài hát thành công!', 'success');
                 } else {
@@ -283,12 +262,16 @@
                 else break;
             }
 
+            const previous = lyricsContainer.querySelector('.active');
+            if (previous?.id === 'line-' + activeIndex) return;
+            previous?.classList.remove('active');
             if (activeIndex !== -1) {
-                document.querySelectorAll('.lyrics-line').forEach(el => el.classList.remove('active'));
                 const line = document.getElementById(`line-${activeIndex}`);
                 if (line) {
                     line.classList.add('active');
-                    line.scrollIntoView({ behavior: "smooth", block: "center" });
+                    const panel = lyricsContainer.parentElement;
+                    const delta = line.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                    panel.scrollTo({ top: panel.scrollTop + delta - panel.clientHeight / 2, behavior: 'smooth' });
                 }
             }
         });
@@ -296,9 +279,10 @@
         // --- 4. TUA KHI BẤM VÀO LỜI ---
         function seekTo(time) {
             var audio = document.getElementById('audio-player');
-            if (audio) {
+            if (audio && songData.audioUrl) {
+                if (audio.getAttribute("src") !== songData.audioUrl) playCurrentSong();
                 audio.currentTime = time;
-                audio.play();
+                audio.play().catch(() => updatePlayIcon(false));
                 var layoutPlayIcon = document.getElementById('play-icon');
                 if (layoutPlayIcon) {
                     layoutPlayIcon.classList.remove('fa-play');

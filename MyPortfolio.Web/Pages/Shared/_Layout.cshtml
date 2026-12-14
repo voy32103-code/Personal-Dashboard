@@ -39,10 +39,10 @@
                 <a href="/Profile" class="nav-btn @(ViewContext.RouteData.Values["page"]?.ToString() == "/Profile" ? "active" : "")">
                     <i class="fas fa-user-astronaut"></i> Tech Profile
                 </a>            
-                    <form method="post" action="/Profile?handler=DownloadCv&id=" style="margin:0;">
+                    <form method="post" action="/Profile?handler=DownloadCv" style="margin:0;">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="nav-btn w-100 text-start border-0 bg-transparent">
-                            <i class="fas fa-file-code"></i> Live CV
+                            <i class="fas fa-file-code"></i> Tải CV
                         </button>
                     </form>
 
@@ -145,11 +145,11 @@
             <i class="fas fa-heart"></i>
             <span>Liked</span>
         </a>
-        <form method="post" action="/Profile?handler=DownloadCv&id=" style="margin:0; display:inline;">
+        <form method="post" action="/Profile?handler=DownloadCv" style="margin:0; display:inline;">
             @Html.AntiForgeryToken()
             <button type="submit" class="mobile-nav-item bg-transparent border-0 p-0" style="cursor: pointer;">
                 <i class="fas fa-file-code"></i>
-                <span>Live CV</span>
+                <span>Tải CV</span>
             </button>
         </form>
         @if (User.Identity?.IsAuthenticated == true)
@@ -224,14 +224,23 @@
         var volumeSlider = document.getElementById("volume-slider");
         var volumeIcon   = document.getElementById("volume-icon");
 
-        var isRepeat   = localStorage.getItem("repeatMode") === "true";
-        var isShuffle  = localStorage.getItem("shuffleMode") === "true";
+        function readPreference(key) {
+            try { return localStorage.getItem(key); } catch { return null; }
+        }
+
+        function savePreference(key, value) {
+            try { localStorage.setItem(key, value); } catch { /* Vẫn cho phép phát khi trình duyệt chặn lưu trữ. */ }
+        }
+
+        var isRepeat   = readPreference("repeatMode") === "true";
+        var isShuffle  = readPreference("shuffleMode") === "true";
         var playlist   = [];
         var currentIndex = -1;
-        var savedVolume = localStorage.getItem("playerVolume");
+        var savedVolume = readPreference("playerVolume");
         var initialVolume = savedVolume !== null ? parseFloat(savedVolume) : 0.5;
         var lastVolume = initialVolume > 0 ? initialVolume : 0.5;
-        var playTimeout = null;
+        let loadedSongId = null;
+        let pendingPlay = null;
 
         const PREV_THRESHOLD_SECONDS = 3;
 
@@ -299,12 +308,13 @@
         // ==========================================
         // SIGNALR SETUP
         // ==========================================
-        var connection = new signalR.HubConnectionBuilder()
+        var connection = window.signalR && new window.signalR.HubConnectionBuilder()
             .withUrl("/musicHub")
             .withAutomaticReconnect()
             .build();
 
-        connection.onclose(async () => {
+        connection?.onreconnected(() => connection.invoke("JoinRoom", "default").catch(console.error));
+        connection?.onclose(async () => {
             console.warn("❌ Connection lost, retrying...");
             setTimeout(() => startConnection(), 5000);
         });
@@ -320,9 +330,11 @@
             }
         }
 
-        connection.on("ReceiveMusicAction", function (action, url, time, videoUrl) {
+        connection?.on("ReceiveMusicAction", function (action, url, time, videoUrl) {
             if (action === "play") {
-                if (audio.src !== url) {
+                if (audio.getAttribute('src') !== url && audio.src !== url) {
+                    pendingPlay = null;
+                    loadedSongId = null;
                     audio.src = url;
                     if (currentIndex >= 0 && playlist[currentIndex]) {
                         if (videoUrl) playlist[currentIndex].videoUrl = videoUrl;
@@ -342,7 +354,7 @@
             }
         });
 
-        startConnection();
+        if (connection) startConnection();
 
         // ==========================================
         // THROTTLE (JS THUẦN) - Giới hạn tần suất gọi SignalR khi Seek (200ms)
@@ -386,41 +398,56 @@
         // ==========================================
         // LOGIC PHÁT NHẠC
         // ==========================================
-        function playMusic(url, title, img, desc, artist, listData, videoUrl) {
-            // Debounce chống click đúp
-            if (playTimeout) return;
-            playTimeout = setTimeout(() => { playTimeout = null; }, 500);
+        function setPlaylist(songs) {
+            const currentId = playlist[currentIndex]?.id;
+            playlist = songs.filter(song => song.audioUrl);
+            currentIndex = playlist.findIndex(song => song.id === currentId);
+        }
 
-            if (listData && Array.isArray(listData)) {
-                playlist = listData
-                    .filter(item => item.audioUrl || item.AudioUrl)
-                    .map(item => ({
-                        audioUrl: item.audioUrl || item.AudioUrl || "",
-                        title:    item.title    || item.Title    || "Unknown",
-                        imageUrl: item.imageUrl || item.ImageUrl || "https://via.placeholder.com/50",
-                        artist:   item.artist   || item.Artist   || "Unknown",
-                        videoUrl: item.videoUrl || item.VideoUrl || "",
-                        id:       parseInt(item.id || item.Id || 0)
-                    }));
-            } else if (playlist.length === 0) {
-                playlist = [{ audioUrl: url, title: title, imageUrl: img, artist: artist, videoUrl: videoUrl || "", id: 0 }];
+        function playMusic(song, songs) {
+            if (!song?.audioUrl) return;
+            setPlaylist(songs);
+            currentIndex = playlist.findIndex(item => item.id === song.id);
+            if (currentIndex !== -1) loadSong(playlist[currentIndex]);
+        }
+
+        // Chỉ tính lần đầu thực sự phát. Tua, tiếp tục, hoặc nhận lệnh từ phòng không tạo lượt mới.
+        audio.addEventListener('playing', async () => {
+            const song = pendingPlay;
+            if (!song || audio.getAttribute('src') !== song.audioUrl || audio.paused) return;
+            pendingPlay = null;
+            window.dispatchEvent(new CustomEvent('songLoaded', {
+                detail: { song, isPlaying: true }
+            }));
+            try {
+                const response = await fetch('/?handler=CountPlay&id=' + song.id, {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': getAntiforgeryToken() }
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const result = await response.json();
+                const counter = document.getElementById('details-play-count');
+                if (counter && Number(counter.dataset.id) === song.id && result.success)
+                    counter.textContent = result.newCount;
+            } catch (error) {
+                console.warn('Không cập nhật được lượt nghe', error);
             }
+        });
 
-            var foundIndex = playlist.findIndex(p => p.audioUrl === url);
-            if (foundIndex !== -1) {
-                currentIndex = foundIndex;
-                if (videoUrl && !playlist[currentIndex].videoUrl) {
-                    playlist[currentIndex].videoUrl = videoUrl;
+        async function playLocalAudio() {
+            try {
+                await audio.play();
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    updatePlayIcon(false);
+                    window.showToast('Không thể tự phát. Hãy bấm nút Play để thử lại.', 'warning');
                 }
-            } else {
-                playlist.unshift({ audioUrl: url, title: title, imageUrl: img, artist: artist, videoUrl: videoUrl || "", id: 0 });
-                currentIndex = 0;
+                return;
             }
-
-            loadSong(playlist[currentIndex]);
-
-            if (connection.state === signalR.HubConnectionState.Connected) {
-                connection.invoke("SendMusicAction", "play", url, 0, playlist[currentIndex].videoUrl || "").catch(err => console.error(err));
+            updatePlayIcon(true);
+            if (connection && connection.state === signalR.HubConnectionState.Connected) {
+                connection.invoke("SendMusicAction", "play", audio.src, audio.currentTime,
+                    playlist[currentIndex]?.videoUrl || "").catch(console.error);
             }
         }
 
@@ -450,39 +477,14 @@
                 renderMiniVideo(song);
             }
 
-            if (audio.src !== song.audioUrl) {
+            if (loadedSongId !== song.id || audio.getAttribute('src') !== song.audioUrl || audio.ended) {
+                loadedSongId = song.id;
+                pendingPlay = song;
                 audio.src = song.audioUrl;
-
-                var playPromise = audio.play();
-                if (playPromise !== undefined) {
-                    playPromise
-                        .then(() => updatePlayIcon(true))
-                        .catch(error => {
-                            console.error("❌ Play failed: " + error);
-                            window.showToast("Trình duyệt chặn tự động phát. Vui lòng bấm nút Play!", "warning");
-                        });
-                }
-
-                // Phát sự kiện cập nhật bài hát đang phát
-                window.dispatchEvent(new CustomEvent('songLoaded', {
-                    detail: { song: song, isPlaying: true }
-                }));
-
-                // Fix 1: Đếm lượt nghe bằng POST thay vì GET
-                if (song.id > 0) {
-                    fetch(`/?handler=CountPlay&id=${song.id}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded',
-                            'RequestVerificationToken': getAntiforgeryToken()
-                        },
-                        signal: AbortSignal.timeout(5000)
-                    }).catch(err => console.warn("Lỗi đếm lượt nghe: " + err));
-                }
-            } else if (audio.paused) {
-                audio.play();
-                updatePlayIcon(true);
+            } else if (!audio.paused) {
+                return;
             }
+            playLocalAudio();
         }
 
         // ==========================================
@@ -492,15 +494,11 @@
             if (!audio.src) return;
             var currentVideo = (currentIndex >= 0 && playlist[currentIndex]) ? (playlist[currentIndex].videoUrl || "") : "";
             if (audio.paused) {
-                audio.play();
-                updatePlayIcon(true);
-                if (connection.state === signalR.HubConnectionState.Connected) {
-                    connection.invoke("SendMusicAction", "play", audio.src, audio.currentTime, currentVideo);
-                }
+                playLocalAudio();
             } else {
                 audio.pause();
                 updatePlayIcon(false);
-                if (connection.state === signalR.HubConnectionState.Connected) {
+                if (connection && connection.state === signalR.HubConnectionState.Connected) {
                     connection.invoke("SendMusicAction", "pause", audio.src, audio.currentTime, currentVideo);
                 }
             }
@@ -542,38 +540,30 @@
                 ? getNextShuffleIndex()
                 : (currentIndex + 1) % playlist.length;
             loadSong(playlist[currentIndex]);
-
-            if (connection.state === signalR.HubConnectionState.Connected) {
-                connection.invoke("SendMusicAction", "play", playlist[currentIndex].audioUrl, 0, playlist[currentIndex].videoUrl || "");
-            }
         }
 
         function prevSong() {
             if (playlist.length === 0) return;
             if (audio.currentTime > PREV_THRESHOLD_SECONDS) {
                 audio.currentTime = 0;
-                audio.play().catch(e => console.error(e));
+                playLocalAudio();
                 return;
             }
             currentIndex = isShuffle
                 ? getNextShuffleIndex()
                 : (currentIndex - 1 + playlist.length) % playlist.length;
             loadSong(playlist[currentIndex]);
-
-            if (connection.state === signalR.HubConnectionState.Connected) {
-                connection.invoke("SendMusicAction", "play", playlist[currentIndex].audioUrl, 0, playlist[currentIndex].videoUrl || "");
-            }
         }
 
         function toggleShuffle() {
             isShuffle = !isShuffle;
-            localStorage.setItem("shuffleMode", isShuffle);
+            savePreference("shuffleMode", isShuffle);
             shuffleBtn.style.color = isShuffle ? "#1db954" : "#b3b3b3";
         }
 
         function toggleRepeat() {
             isRepeat = !isRepeat;
-            localStorage.setItem("repeatMode", isRepeat);
+            savePreference("repeatMode", isRepeat);
             repeatBtn.style.color = isRepeat ? "#1db954" : "#b3b3b3";
         }
 
@@ -651,9 +641,9 @@
             }
             if (finalVol > 0) {
                 lastVolume = finalVol;
-                localStorage.setItem("playerVolume", finalVol);
+                savePreference("playerVolume", finalVol);
             } else {
-                localStorage.setItem("playerVolume", 0);
+                savePreference("playerVolume", 0);
             }
             updateVolumeIcon(finalVol);
         }

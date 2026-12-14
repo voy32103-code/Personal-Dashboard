@@ -11,14 +11,11 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using FluentValidation;
 using FluentValidation.AspNetCore;
-using QuestPDF.Infrastructure;
+using System.Threading.RateLimiting;
 using MyPortfolio.Web.Infrastructure;
 using CloudinaryDotNet;
 using MyPortfolio.Core.Interfaces;
 using MyPortfolio.Infrastructure.Services;
-
-// M-5: Set QuestPDF license 1 lần lúc startup — KHÔNG set trong Page Model constructor
-QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,7 +43,8 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.AllowedForNewUsers = true;
 })
-.AddEntityFrameworkStores<ApplicationDbContext>();
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddUserValidator<OwnerEmailValidator>();
 
 // 1.3. Cấu hình Cookie & Upload
 builder.Services.ConfigureApplicationCookie(options => {
@@ -69,6 +67,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddFluentValidationClientsideAdapters();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddScoped<IContactNotifier, SmtpContactNotifier>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("contact", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5) }));
+});
 
 // 1.6. Đăng ký Application Services
 // Đăng ký Cloudinary
@@ -127,7 +133,8 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("OwnerOnly", policy =>
         policy.RequireAuthenticatedUser()
-              .RequireClaim(System.Security.Claims.ClaimTypes.Email, "voy32103@gmail.com"));
+              .RequireClaim(System.Security.Claims.ClaimTypes.Email,
+                  OwnerEmailValidator.OwnerEmail(builder.Configuration)));
 });
 
 
@@ -227,6 +234,7 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRouting();
+app.UseRateLimiter();
 // Gỡ bỏ UseResponseCaching: Không có tác dụng vì Razor Pages luôn kèm Set-Cookie (XSRF-TOKEN) khiến middleware từ chối cache.
 // Kiểm tra Production (my-portfolio-web-ex66.onrender.com): Reverse proxy (Cloudflare) đã nén tự động với Content-Encoding: br (Brotli).
 // Không bật ResponseCompression trong Kestrel để tránh lãng phí CPU nén 2 lần và bảo vệ chống tấn công BREACH (lộ token qua HTTPS).

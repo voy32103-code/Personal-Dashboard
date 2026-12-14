@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyPortfolio.Core.Interfaces;
+using MyPortfolio.Web.Infrastructure;
 using MyPortfolio.Infrastructure.Data;
 
 namespace MyPortfolio.Web.Controllers
@@ -66,6 +67,7 @@ namespace MyPortfolio.Web.Controllers
                 {
                     success = true,
                     lyrics = item.Lyrics,
+                    lines = LrcParser.Parse(item.Lyrics),
                     source = "database"
                 });
             }
@@ -81,6 +83,7 @@ namespace MyPortfolio.Web.Controllers
                 {
                     success = true,
                     lyrics = chosenLyrics,
+                    lines = LrcParser.Parse(chosenLyrics),
                     source = "lrclib_auto_saved"
                 });
             }

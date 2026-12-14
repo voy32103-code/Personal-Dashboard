@@ -22,7 +22,7 @@ namespace MyPortfolio.Web.Pages.Admin
 
         private const int TOP_SONGS_COUNT = 10;
         private const int CACHE_DURATION_MINUTES = 10;
-        private const string CACHE_KEY = "admin_dashboard_stats_v2"; // bump version khi thay đổi schema
+        private const string CACHE_KEY = CacheKeys.DashboardStats;
         private readonly IHttpClientFactory? _httpClientFactory;
 
         public DashboardModel(
@@ -159,7 +159,7 @@ namespace MyPortfolio.Web.Pages.Admin
         }
 
         // =====================================================
-        // LOAD ANALYTICS: CV Downloads, QR Scans, Chart, Logs
+        // LOAD ANALYTICS: CV Downloads, Chart, Logs
         // Cache analytics 2 phút qua SafeCache (Item 9)
         // Lưu ý: DbContext không thread-safe nên các query DB chạy tuần tự;
         // Task.WhenAll chỉ dùng cho HTTP external geo lookup.

@@ -1,9 +1,10 @@
 @page
 @model IndexModel
-@using System.Text.Json
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{
     ViewData["Title"] = ViewData["Title"] ?? "Thư Viện Dự Án";
 
+    var isOwner = (await AuthorizationService.AuthorizeAsync(User, null, "OwnerOnly")).Succeeded;
     var songDtos = Model.Projects.Select(p => new
     {
         audioUrl = p.AudioUrl,
@@ -47,12 +48,6 @@
                 @* Dùng data-* attributes để bảo mật chống XSS và tránh lỗi dấu nháy *@
                 <div class="glass-panel glass-card-hover p-3 h-100 d-flex flex-column position-relative js-play-card"
                      style="cursor: grab;"
-                     data-audio="@item.AudioUrl"
-                     data-video="@item.VideoUrl"
-                     data-title="@item.Title"
-                     data-image="@item.ImageUrl"
-                     data-description="@item.Description"
-                     data-artist="@item.Artist"
                      data-id="@item.Id">
 
                     <div class="position-relative mb-3">
@@ -105,7 +100,7 @@
                     </button>
 
                     @* Chức năng Admin *@
-                    @if (User.Identity?.IsAuthenticated == true)
+                    @if (isOwner)
                     {
                         <div class="mt-3 d-flex justify-content-between align-items-center stop-prop">
                             <a asp-page="./Portfolio/Edit" asp-route-id="@item.Id"
@@ -133,17 +128,8 @@
 
         document.addEventListener("DOMContentLoaded", function () {
 
-            // --- 1. KÍCH HOẠT KÉO THẢ (SORTABLE) ---
-            var el = document.getElementById('song-list');
-            if (el && typeof Sortable !== 'undefined') {
-                Sortable.create(el, {
-                    animation: 150,
-                    ghostClass: 'sortable-ghost',
-                    onEnd: function (evt) {
-                        console.log(`Kéo từ vị trí ${evt.oldIndex} → ${evt.newIndex}`);
-                    }
-                });
-            }
+            setupSongList(document.getElementById('song-list'), allSongs, @Json.Serialize(isOwner),
+                @Json.Serialize(string.Equals(Model.Mode, "library", StringComparison.OrdinalIgnoreCase) ? "library" : "home"));
 
             // --- 2. CHẶN CLICK LAN TRUYỀN (Nút Edit/Delete/Heart) ---
             document.querySelectorAll('.stop-prop').forEach(function (stopEl) {
@@ -155,36 +141,9 @@
             // --- 3. GẮN SỰ KIỆN PHÁT NHẠC ---
             document.querySelectorAll('.js-play-card').forEach(function (card) {
                 card.addEventListener('click', function () {
-                    // Lấy dữ liệu từ data-* attributes
-                    var audio  = this.dataset.audio;
-                    var video  = this.dataset.video;
-                    var title  = this.dataset.title;
-                    var image  = this.dataset.image;
-                    var desc   = this.dataset.description;
-                    var artist = this.dataset.artist;
-                    var id     = parseInt(this.dataset.id);
-
-                    // Gọi hàm playMusic từ _Layout
-                    if (typeof playMusic === 'function') {
-                        playMusic(audio, title, image, desc, artist, allSongs, video);
-                    }
-
-                    // Gọi API đếm lượt nghe
-                    var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
-                    var token = tokenInput ? tokenInput.value : "";
-
-                    fetch(`?handler=CountPlay&id=${id}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded',
-                            'RequestVerificationToken': token
-                        }
-                    })
-                    .then(r => r.json())
-                    .then(d => {
-                        if (d.success) console.log(`▶ Đang phát: "${title}" — Lượt nghe: ${d.newCount ?? 'Đã tăng'}`);
-                    })
-                    .catch(err => console.error("Lỗi đếm lượt nghe:", err));
+                    const song = allSongs.find(item => item.id === Number(this.dataset.id));
+                    if (song?.audioUrl) playMusic(song, allSongs);
+                    else location.assign('/Portfolio/Details/' + this.dataset.id);
                 });
             });
 

@@ -6,7 +6,10 @@
 }
 
 <div class="container-fluid px-4 py-5">
-    <h2 class="glitch-text mb-5" data-text="ANALYTICS CENTER">ANALYTICS CENTER</h2>
+    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-5">
+        <h2 class="glitch-text mb-0" data-text="ANALYTICS CENTER">ANALYTICS CENTER</h2>
+        <a asp-page="Inbox" class="btn btn-outline-success"><i class="fas fa-envelope me-2"></i>Hộp thư liên hệ</a>
+    </div>
 
     @* STAT CARDS *@
     <div class="row g-4 mb-5">
@@ -118,7 +121,7 @@
         <div class="col-lg-8">
             <div class="glass-panel p-4 h-100">
                 <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="fas fa-wave-square text-info me-2"></i>Profile Traffic (7 Days)
+                    <i class="fas fa-wave-square text-info me-2"></i>Lượt tải CV trong 7 ngày (UTC)
                 </h4>
                 <div style="height: 300px; position: relative;">
                     <canvas id="trafficChart"></canvas>
@@ -128,7 +131,7 @@
         <div class="col-lg-4">
             <div class="glass-panel p-4 h-100">
                 <h4 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="fas fa-user-secret text-danger me-2"></i>Recent Visitors
+                    <i class="fas fa-user-secret text-danger me-2"></i>Lượt tải CV gần đây
                 </h4>
                 <div class="d-flex flex-column gap-3">
                     @foreach (var log in Model.RecentLogs)
@@ -157,7 +160,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
-        integrity="sha512-CQBWl4fJDsMeQEiQ9c6dL4yo9K6d0aPMMwwKaW7U91LPqLfe6VPL62bH7Mq75V70h56Jc15pB6d5o+a2s9J/4A=="
+        integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
         crossorigin="anonymous"
         referrerpolicy="no-referrer"></script>
 

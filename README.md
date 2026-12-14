@@ -1,85 +1,61 @@
-🎵 Digital Tech Portfolio & Music Player (Full-Stack)
-Một hệ thống Hồ sơ năng lực kỹ thuật số tích hợp trình phát nhạc trực tuyến phong cách Spotify và hệ thống quản trị Analytics chuẩn SaaS. Dự án tập trung vào việc xử lý Real-time, Distributed Caching và Code Quality.
+# MyPortfolio · Portfolio cá nhân và trình phát nhạc
 
-🔗 Live Demo: my-portfolio-web-ex66.onrender.com
+[Demo](https://my-portfolio-web-ex66.onrender.com) · [Mã nguồn](https://github.com/voy32103-code/MyPortfolio)
 
-🚀 Tính năng nổi bật (Key Features)
-🎸 Music Player & UI/UX
-Spotify-like Player: Trình phát nhạc hỗ trợ Play/Pause, Seek-bar, Shuffle và Repeat.
+Ứng dụng ASP.NET Core 9 kết hợp hồ sơ của Võ Hưng Yên, thư viện dự án, trình phát nhạc và trang quản trị. Mỗi `PortfolioItem` có thể chứa mô tả dự án, liên kết, ảnh, audio, video và lời bài hát.
 
-Real-time Sync (SignalR): Đồng bộ hóa trạng thái phát nhạc tức thì trên đa thiết bị.
+## Sử dụng
 
-Interactive Lyrics: Hiển thị lời bài hát chạy theo thời gian thực (LRC format) và hỗ trợ tua nhạc bằng cách bấm vào lời.
+- **Trang chủ và thư viện** hỗ trợ tìm theo tên, nghệ sĩ và mô tả. Chủ trang quản lý danh sách yêu thích chung. Khi kéo thả, thứ tự phát thay đổi ngay và giữ nguyên bài đang nghe. Thứ tự do chủ trang đặt được lưu trong PostgreSQL. Khách có thể lưu thứ tự riêng cho từng chế độ trên trình duyệt.
+- **Trình phát** hỗ trợ chuyển bài, tua, lặp, trộn bài, video và đồng bộ lệnh qua phòng SignalR `default`. Trình duyệt gửi yêu cầu tăng lượt nghe khi bài đã bắt đầu phát. Tạm dừng, tiếp tục hoặc tua trong cùng lượt phát không tạo thêm lượt.
+- **Lời bài hát** có thể nhập thủ công, tải từ tệp LRC hoặc tìm qua LRCLIB. Trang chi tiết hỗ trợ bấm vào câu hát để tua nhạc. Phần hiển thị và API tự điền đều dùng `LrcParser`.
+- **Hồ sơ** tại `/Profile` dùng PDF có sẵn tại `MyPortfolio.Web/wwwroot/uploads/HungYen_CV.pdf` và ảnh QR tại `wwwroot/img/my-qr.png`. Khi đổi CV hoặc địa chỉ đích, hãy kiểm tra lại cả hai tệp. Nút phát giới thiệu xuất hiện khi có `wwwroot/audio/intro.mp3`.
+- **Thống kê** tại `/Admin/Dashboard` hiển thị lượt nghe, top 10, lượt tải CV theo ngày UTC trong 7 ngày và các lượt tải gần nhất. Hệ thống ghi nhận các yêu cầu qua nút tải khi đã đọc được PDF, không đếm lượt xem hồ sơ, truy cập PDF trực tiếp hoặc lượt quét QR. Nhật ký lưu IP và user agent. Dashboard che một phần IP và dùng mạng con để tra vị trí gần đúng.
+- **Liên hệ** tại `/Contact` lưu lời nhắn vào PostgreSQL trước khi thử gửi thông báo. Chủ trang đọc lời nhắn tại `/Admin/Inbox` kể cả khi chưa bật SMTP hoặc email gặp lỗi. Mỗi IP có tối đa 5 yêu cầu gửi trong 5 phút.
 
-Modern UI: Giao diện Neumorphism & Glassmorphism tương tác cao, hỗ trợ kéo thả (Sortable.js) danh sách phát.
+## Chạy cục bộ
 
-📊 Admin Analytics Dashboard
-Traffic Monitoring: Biểu đồ xu hướng truy cập (CV Downloads, QR Scans) trong 7 ngày qua bằng Chart.js.
+Cần .NET 9 SDK và PostgreSQL. Có thể chạy PostgreSQL, Redis, Prometheus và Grafana bằng `docker compose up -d`. Web chạy riêng bằng .NET hoặc Dockerfile. Không dùng thông tin đăng nhập mẫu của Docker Compose cho môi trường thật.
 
-IP Geolocation: Tự động nhận diện và dịch ngược vị trí địa lý của khách thăm từ địa chỉ IP.
+Cấu hình qua biến môi trường hoặc .NET User Secrets của `MyPortfolio.Web`. Không lưu mật khẩu hay khóa thật vào Git.
 
-Live CV Generator: Tự động tạo CV định dạng PDF cá nhân hóa kèm mã QR động bằng QuestPDF mà không cần lưu trữ file cứng.
+| Biến môi trường | Ý nghĩa |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | Chuỗi kết nối PostgreSQL dùng cho EF Core và Identity. |
+| `ConnectionStrings__RedisConnection` | Tùy chọn. Khi bỏ trống, ứng dụng dùng cache bộ nhớ. |
+| `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Cấu hình Google OAuth cho đăng nhập. |
+| `Authentication__OwnerEmail` | Email được cấp quyền quản trị. Mặc định là email chủ trang trong `OwnerEmailValidator.cs`. Đăng ký công khai không được dùng địa chỉ quản trị chưa xác minh. |
+| `CLOUDINARY_URL` | Tài khoản Cloudinary để tải ảnh và audio. Có thể dùng nhóm cấu hình `Cloudinary` thay thế. |
+| `Contact__Smtp__Host`, `Contact__Smtp__Port` | Bỏ trống Host để chỉ dùng hộp thư quản trị. Khi bật SMTP, máy chủ cần hỗ trợ STARTTLS. Cổng mặc định là 587. |
+| `Contact__Smtp__From`, `Contact__Smtp__To` | Địa chỉ gửi và nhận thông báo. Email của khách nằm ở trường Reply-To. |
+| `Contact__Smtp__Username`, `Contact__Smtp__Password` | Tài khoản và mật khẩu SMTP nếu nhà cung cấp yêu cầu. |
 
-🛡️ Security & Performance
-Distributed Caching: Sử dụng Redis (Singapore Cloud) để tối ưu hiệu năng load trang và giảm tải Database.
+Khi khởi động, Web tự áp dụng migration và tạo hồ sơ mặc định nếu chưa có. Kiểm tra chuỗi kết nối trước khi chạy. Migration `AddContactInboxAndPlaylistOrder` tạo bảng `ContactMessages`, thêm `SortOrder` và bổ sung `IsFavorite` nếu còn thiếu. Tệp `migration_script.sql` dành cho quy trình triển khai bằng SQL.
 
-Google OAuth 2.0: Hệ thống đăng nhập bảo mật qua Google Identity.
+```powershell
+dotnet restore MyPortfolio.sln
+dotnet watch --project MyPortfolio.Web run
+```
 
-Security Hardening: Ngăn chặn các lỗ hổng Path Traversal và RCE khi xử lý tệp tin tĩnh.
+Cấu hình HTTP cục bộ dùng cổng 5026. Prometheus lấy số liệu tại `host.docker.internal:5026/metrics`. Swagger chỉ bật trong môi trường Development.
 
-🛠 Tech Stack
-Backend: ASP.NET Core 9.0 (Razor Pages), Entity Framework Core 9.
+## Kiểm thử
 
-Real-time: SignalR (WebSockets).
+Từ thư mục chứa solution, chạy xUnit bằng .NET và kiểm thử JavaScript bằng Node.js 22 trở lên. Các kiểm thử JavaScript dùng thư viện chuẩn của Node.js.
 
-Cache: Redis (Distributed Caching).
+```powershell
+dotnet test MyPortfolio.sln -c Release
+node --test tests/portfolio.test.cjs
+```
 
-Database: PostgreSQL (NeonDB).
+## Cấu trúc
 
-Frontend: Vanilla JS, Bootstrap 5, Chart.js, Sortable.js.
+| Project | Nội dung |
+|---|---|
+| `MyPortfolio.Core` | Entity, DTO và hợp đồng dịch vụ lời bài hát. |
+| `MyPortfolio.Infrastructure` | EF Core, Npgsql, migration, dịch vụ LRCLIB. |
+| `MyPortfolio.Web` | Razor Pages, Identity, API, SignalR, Cloudinary, cache, SMTP và OpenTelemetry. |
+| `MyPortfolio.Tests` | Kiểm thử C# với xUnit, Moq và EF Core InMemory. |
+| `tests/` | Kiểm thử hồi quy trình phát, thứ tự kéo thả và nhập lời bài hát. |
 
-Quality Control: SonarCloud (Static Analysis), xUnit (Unit Testing).
-
-Infrastructure: Docker, Render Cloud, GitHub Actions.
-
-🏗 Kiến trúc hệ thống (Architecture)
-Dự án tuân thủ kiến trúc Three-Tier Architecture đảm bảo tính mở rộng:
-
-Presentation Layer: Razor Pages & JavaScript xử lý tương tác UI.
-
-Business Logic Layer: Xử lý nghiệp vụ, Caching logic (Cache-aside pattern).
-
-Data Access Layer: PostgreSQL & EF Core quản lý dữ liệu bền vững.
-
-🧪 Chất lượng mã nguồn (Code Quality)
-Dự án được kiểm soát chặt chẽ bởi SonarCloud:
-
-Clean Code: Tuân thủ quy tắc đặt tên và cấu trúc file của Microsoft.
-
-Cognitive Complexity: Tối ưu hóa các hàm xử lý logic để đảm bảo dễ đọc, dễ bảo trì.
-
-Coverage: Đang triển khai Unit Test bằng xUnit cho các module core.
-
-⚙️ Cài đặt (Installation)
-Clone dự án:
-
-Bash
-git clone https://github.com/voy32103-code/MyPortfolio.git
-Cấu hình appsettings.json hoặc Environment Variables:
-
-ConnectionStrings:DefaultConnection: Link PostgreSQL.
-
-ConnectionStrings:RedisConnection: Link Redis Cloud.
-
-Authentication:Google: ClientID và ClientSecret.
-
-Chạy dự án:
-
-Bash
-dotnet watch run
-📧 Liên hệ (Contact)
-Author: Võ Hưng Yên
-
-Email: voy32103@gmail.com
-
-Cảm ơn bạn đã ghé thăm repository này!
+Tác giả • Võ Hưng Yên · [voy32103@gmail.com](mailto:voy32103@gmail.com)

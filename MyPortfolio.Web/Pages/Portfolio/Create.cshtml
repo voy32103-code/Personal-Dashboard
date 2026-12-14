@@ -9,7 +9,7 @@
 
     <div asp-validation-summary="All" class="text-danger mb-3 bg-dark p-3 rounded border border-danger"></div>
 
-    <form method="post" enctype="multipart/form-data" class="bg-dark p-4 rounded shadow">
+    <form id="create-project" method="post" enctype="multipart/form-data" class="bg-dark p-4 rounded shadow">
 
         <!-- Thông tin cơ bản -->
         <div class="mb-3">
@@ -275,7 +275,7 @@ Hoặc nhấn Auto-fetch LRCLIB ở trên để tự tải"></textarea>
         document.getElementById('lyrics-textarea').addEventListener('input', updateLyricsInfo);
 
         // Form validation
-        document.querySelector('form').addEventListener('submit', function(e) {
+        document.getElementById('create-project').addEventListener('submit', function(e) {
             const title = document.querySelector('[name="PortfolioItem.Title"]').value;
             const description = document.querySelector('[name="PortfolioItem.Description"]').value;
             const image = document.getElementById('image-upload').files.length;
