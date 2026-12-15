@@ -145,12 +145,15 @@
       glass.setAttribute("transform", "translate(520,-42) scale(1.29,1.03)");
     }
     overlay.append(clip, glass);
-    canvas.replaceChildren(overlay);
+    canvas.querySelector(":scope > svg")?.remove();
+    canvas.prepend(overlay);
     if (transition && animate && !reduced.matches)
       overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
   }
 
   function updateMotion() {
+    document.documentElement.dataset.sceneMotion = animate && !reduced.matches ? "on" : "off";
+    window.dispatchEvent(new CustomEvent("night-motion", { detail: { animate } }));
     hosts.forEach((host) => {
       host.classList.toggle("scene-still", !animate || reduced.matches || document.hidden);
       const button = host.querySelector("[data-scene-motion]");

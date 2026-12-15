@@ -151,21 +151,7 @@
         all("[data-care]").forEach((b) =>
           b.setAttribute("aria-pressed", b === button),
         );
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-          $(".mochi .painting").animate(
-            [
-              { transform: "none" },
-              {
-                transform: [
-                  "scale(1.04)",
-                  "rotate(-2deg)",
-                  "translateY(-12px)",
-                ][i],
-              },
-              { transform: "none" },
-            ],
-            360,
-          );
+        root.dispatchEvent(new CustomEvent("mochi-care", { detail: i }));
       }),
   );
 

@@ -2341,8 +2341,8 @@ body.nr.radio-open
     gap: 4px;
     font-size: 15px;
   }
-  body.nr.radio-open .player-bar .nr-extras::before {
-    content: "";
+  body.nr.radio-open .player-bar .nr-extras .nr-tea {
+    display: block;
     flex: 0 1 36%;
     background: url(../art/tra.png) center/contain no-repeat;
     height: 100%;
@@ -2364,7 +2364,7 @@ body.nr.radio-open
   }
 }
 @media (max-height: 670px) and (orientation: landscape) and (min-width: 820px) {
-  body.nr.radio-open .player-bar .nr-extras::before {
+  body.nr.radio-open .player-bar .nr-extras .nr-tea {
     display: none;
   }
   body.nr.radio-open .player-bar .nr-extras {

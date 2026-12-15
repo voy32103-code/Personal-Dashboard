@@ -946,3 +946,34 @@ dialog dl {
     animation: none !important;
   }
 }
+
+/* Independent pixel layers share the exact bounds of the responsive paintings. */
+.pixel-stage {
+  isolation: isolate;
+}
+.inbox-art.pixel-stage {
+  position: relative;
+}
+.pixel-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  contain: strict;
+}
+.nr-scene-canvas > .pixel-layer {
+  z-index: 0;
+}
+.pixel-layer > canvas {
+  position: absolute;
+  display: block;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.nr-tea { display: none; position: relative; }
+.cover-link.pixel-stage { position: relative; }

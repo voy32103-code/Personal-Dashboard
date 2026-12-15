@@ -218,7 +218,8 @@
   }
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let paused = reduced.matches || read("motionPaused", false);
+  let localPause = read("motionPaused", false);
+  let paused = localPause || document.documentElement.dataset.sceneMotion === "off";
   let frame, previous, elapsed = 0, visible = false;
   function draw() {
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -230,7 +231,7 @@
       $(".spot-computer").matches(":hover, :focus-visible"));
   }
   function tick(now) {
-    if (now - previous >= 49) {
+    if (now - previous >= 32) {
       elapsed += Math.min(0.12, (now - previous) / 1000);
       previous = now;
       draw();
@@ -250,12 +251,20 @@
     prepareWall();
     control.hidden = false;
     control.onclick = () => {
-      paused = !paused;
-      save("motionPaused", paused);
+      localPause = !paused;
+      save("motionPaused", localPause);
+      const globalToggle = document.querySelector("#nr-themes [data-scene-motion]");
+      if (!localPause && globalToggle?.getAttribute("aria-pressed") === "false" && !reduced.matches)
+        globalToggle.click();
+      paused = localPause;
       sync();
     };
-    reduced.addEventListener("change", () => {
-      paused = reduced.matches || read("motionPaused", false);
+    let enabled = document.documentElement.dataset.sceneMotion;
+    window.addEventListener("night-motion", () => {
+      const mode = document.documentElement.dataset.sceneMotion;
+      if (mode === enabled) return;
+      enabled = mode;
+      paused = localPause || mode === "off";
       sync();
     });
     new IntersectionObserver(([entry]) => {

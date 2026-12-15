@@ -26,6 +26,7 @@
         showToast("Đã hoàn thành một phiên tập trung. Nghỉ chút nhé!");
       }
     }
+    root.toggleAttribute("data-focusing", Boolean(timer.end));
     const seconds = Math.ceil(timer.ms / 1000);
     $("#remaining").textContent = [Math.floor(seconds / 60), seconds % 60]
       .map((n) => String(n).padStart(2, "0"))
